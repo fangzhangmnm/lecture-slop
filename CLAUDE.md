@@ -7,6 +7,7 @@
 - **定位**：user 12-09「我们这个其实就是jrp 2.0」。所以没有转写附件的普通 PDF 也能开（每页一个没有字幕的步）。读论文（JustReadPapers）自己的仓、网址、OneDrive 文件夹都没动；要不要把那边的论文和阅读位置接过来，user 没说，不做。
 - **范式**：user 12-09「做彻底，做成pwa的范式，就是onedrive」「讲义pdf当然是私有」。骨架、接库、书架、离线壳、弹面、黑匣子都是从读书（JustReadBooks 0.2.43）拷来改名的；要改这些先看读书那边现在长什么样，两边别各走各的。
 - **地址**：`https://slides.weebpaint.com/`（正式版）、`/dev/`（开发版；user 12-09「slides.weebpaint.com 呗」）。GitHub Pages（`.github/workflows/deploy.yml`：prod 分支 → `/`，main → `/dev/`；user 12-09「不是gh pages吗」「没宣发先不用走腾讯吧」）。以后要走腾讯云 EdgeOne 时照家族根 `ai-docs/20261128-edgeone-pages-hosting.md` 加一步。**push prod 之前先问 user**。
+  - 2026-12-09 上线：公开仓 `fangzhangmnm/lecture-slop`（只有 0.2.1 起的历史；12-06 到 12-09 的开发历史在 OneDrive 备份仓的 `master` 分支，没上 GitHub，user「旧历史也删一下，但是源码仓公开」）。Porkbun `slides` CNAME → `fangzhangmnm.github.io`；仓的 Pages 填了自定义域名（`gh api -X PUT repos/fangzhangmnm/lecture-slop/pages -f cname=…`），证书签好后 `-F https_enforced=true`，证书到 2027-03-09。新证书刚签下来的一两分钟里，有的节点还在发旧证书（curl 报名字对不上），等一下就好。
 - **讲义在哪**：OneDrive 的应用文件夹（`Apps/Lecture Slop/<课程线>/<讲次>.pdf`）。讲义不进这个仓、不上网站。学术仓的 `lecture-slides/local/publish_space_AI.py` 把 PDF 拷进本机的 `~/onedrive/Apps/Lecture Slop/`，OneDrive 客户端传上去（user 12-07：「学术仓需要推appfolder，而不是让我手拷」）。
 - **格式只认 `ai-docs/20261207-interface.md`**：讲义那一侧怎么做是那边的事。要改格式，先改那份文档，再两边一起改。
 - **数据**（等级照家族根 `ai-docs/20261016-data-safety-model.md` §2）：
