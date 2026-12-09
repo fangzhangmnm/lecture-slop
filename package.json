@@ -1,0 +1,20 @@
+{
+  "name": "lecture-slop",
+  "private": true,
+  "type": "module",
+  "comment": "依赖全 vendor：四个 @internal 包走 file:vendor-pkgs/*.tgz（tgz 物理在仓，断网可装；升级 = 各库仓 scripts/pull-package.sh）。esbuild 打进 dist bundle，部署零 node_modules。pdf.js、KaTeX 在 vendor/，运行时按相对路径加载，不进 bundle。骨架抄 JustReadBooks 0.2.43。",
+  "scripts": {
+    "test": "node test/run.mjs",
+    "build": "bash scripts/build.sh",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "smoke": "node test/boot-smoke.mjs",
+    "api": "bash scripts/gen-api.sh"
+  },
+  "devDependencies": { "typescript": "^5.7.3" },
+  "dependencies": {
+    "@internal/encryption": "file:./vendor-pkgs/internal-encryption-0.2.2.tgz",
+    "@internal/gallery": "file:./vendor-pkgs/internal-gallery-0.9.3.tgz",
+    "@internal/store": "file:./vendor-pkgs/internal-store-2.3.6.tgz",
+    "@internal/workbench-elements": "file:./vendor-pkgs/internal-workbench-elements-0.1.3.tgz"
+  }
+}

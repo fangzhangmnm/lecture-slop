@@ -1,0 +1,9 @@
+journal/
+journals/
+.claude/
+node_modules/
+tools/esbuild/
+out/
+tmp/
+*.log
+.DS_Store

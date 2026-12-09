@@ -1,0 +1,17 @@
+{
+  "name": "Lecture Slop",
+  "short_name": "Lecture Slop",
+  "description": "把一讲课当成「一块板一页 + 一句一句的对话框」来读；讲义放 OneDrive，开过的离线也能读。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9e7e1",
+  "theme_color": "#e9e7e1",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

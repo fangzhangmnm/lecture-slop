@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#e9e7e1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Lecture Slop</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <script>
+      // 首帧前烤主题（device-kv 键 = src/device-kv.ts 前缀；auto 不写键）；bundle 加载前的兜底红条（iPad / Quest 没有 devtools）。
+      (function () {
+        try { var th = localStorage.getItem("lecture-slop-d7b11efa774476bc:theme"); document.documentElement.dataset.theme = th === "day" || th === "night" ? th : "auto"; } catch (e) { document.documentElement.dataset.theme = "auto"; }
+        function show(text) {
+          var bar = document.getElementById("errBanner");
+          if (!bar) { bar = document.createElement("div"); bar.id = "errBanner"; bar.className = "err-banner"; bar.addEventListener("click", function () { bar.classList.add("hidden"); }); (document.body || document.documentElement).appendChild(bar); }
+          bar.classList.remove("hidden", "warning");
+          bar.textContent = text + "  (点击关闭)";
+        }
+        window.__ls_showFatal = show;
+        window.addEventListener("error", function (e) { if (window.__ls_showFatal !== show) return; var m = (e && e.message) || "脚本错误"; var src = e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : ""; show(m + src); });
+        window.addEventListener("unhandledrejection", function (e) { if (window.__ls_showFatal !== show) return; var r = e && e.reason; show((r && r.message) || String(r || "promise rejection")); });
+      })();
+    </script>
+    <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+    <script defer src="./vendor/katex/katex.min.js"></script>
+    <script defer src="./vendor/katex/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./vendor/internal-css/workbench-elements.css" />
+    <link rel="stylesheet" href="./vendor/internal-css/gallery.css" />
+  </head>
+  <body>
+    <!-- ICON-SPRITE:BEGIN — 由 tools/inline-sprites.py 生成，勿手改 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
+<!--
+  54 icons extracted from the family icon library (20260708 SVG Icons/icons.svg) by extract-icons.py — do not hand-edit; re-run the script instead.
+  Family SVG Icons — MIT License, Copyright (c) 2026 fangzhangmnm.
+  Contains work derived from (per-icon provenance in data-src):
+    Bootstrap Icons — MIT License, Copyright (c) 2019-2024 The Bootstrap Authors · https://github.com/twbs/icons
+    Feather Icons — MIT License, Copyright (c) 2013-2023 Cole Bemis · https://github.com/feathericons/feather
+    Lucide — ISC License, Copyright (c) 2020 Lucide Contributors · https://github.com/lucide-icons/lucide
+-->
+  <!-- drawing-tool -->
+  <!-- pencil — 铅笔 Bootstrap Icons MIT -->
+  <symbol id="pencil" data-cat="drawing-tool" data-src="bootstrap:pencil" data-note="铅笔 Bootstrap Icons MIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="scale(1.5)" fill="currentColor" stroke="none"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/></g></symbol>
+  <!-- image-processing -->
+  <!-- layers-stack — 图层堆叠:菱形顶片 + 下方两条平行折线示意叠层 -->
+  <symbol id="layers-stack" data-cat="image-processing" data-src="own" data-note="图层堆叠:菱形顶片 + 下方两条平行折线示意叠层" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8 12 14 2 8 12 2"></polygon> <polyline points="2 13 12 19 22 13"></polyline> <polyline points="2 18 12 24 22 18" transform="translate(0,-2)"></polyline></symbol>
+  <!-- edit -->
+  <!-- copy — 两个文件叠放 -->
+  <symbol id="copy" data-cat="edit" data-src="own" data-note="两个文件叠放" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 h5 l4 4 v10 a1 1 0 0 1 -1 1 h-8 a1 1 0 0 1 -1 -1 V3 a1 1 0 0 1 1 -1 z"/><path d="M14 2 v4 h4"/><path d="M6 6 H5 a1 1 0 0 0 -1 1 v13 a1 1 0 0 0 1 1 h8 a1 1 0 0 0 1 -1 v-1"/></symbol>
+  <!-- arrow-undo — 撤销:向左的直角回勾箭头 -->
+  <symbol id="arrow-undo" data-cat="edit" data-src="feather:corner-up-left" data-note="撤销:向左的直角回勾箭头" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"></polyline> <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></symbol>
+  <!-- file -->
+  <!-- bookshelf — 书库入口:两本直立的书共边 + 一本斜靠(倾 16°,顶角贴在直立书的上沿)；每本一道书脊标签线(直立两本错开高度)；不画书架线；与 gallery(图片堆叠)分工=书库 vs 图库。cairosvg 渲 160/20/16px 比过 12 个候选(三本各自独立外框 16px 缝糊、三本等高共边像三扇窗、阶梯共框+书架线)后 user 选定【WebXiaoHeiWu 顶栏最左「书库」钮 + 侧栏顶部「书库」入口（v2.1.8 起替换借用的 gallery）；2026-09-10 fable 自画未过目，user 原话「你那个是图库，画一个几个并列在一起的书看看？」→「use 6 two lean but add the bar in each book like 3 three tabs」→「用6d」】 -->
+  <symbol id="bookshelf" data-cat="file" data-src="own" data-note="书库入口:两本直立的书共边 + 一本斜靠(倾 16°,顶角贴在直立书的上沿)；每本一道书脊标签线(直立两本错开高度)；不画书架线；与 gallery(图片堆叠)分工=书库 vs 图库。cairosvg 渲 160/20/16px 比过 12 个候选(三本各自独立外框 16px 缝糊、三本等高共边像三扇窗、阶梯共框+书架线)后 user 选定【WebXiaoHeiWu 顶栏最左「书库」钮 + 侧栏顶部「书库」入口（v2.1.8 起替换借用的 gallery）；2026-09-10 fable 自画未过目，user 原话「你那个是图库，画一个几个并列在一起的书看看？」→「use 6 two lean but add the bar in each book like 3 three tabs」→「用6d」】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.75" width="10.4" height="15" rx="0.8"/><path d="M7.7 4.75 V19.75"/><path d="M2.5 8.25 H7.7"/><path d="M7.7 10.25 H12.9"/><polygon points="12.90,4.75 17.32,3.48 21.62,18.48 17.20,19.75"/><path d="M13.86 8.11 L18.29 6.85"/></symbol>
+  <!-- folder — 文件夹:左边 tab + 矩形主体 -->
+  <symbol id="folder" data-cat="file" data-src="lucide:folder" data-note="文件夹:左边 tab + 矩形主体" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><!-- 文件夹：左边 tab + 矩形主体 --> <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <!-- folder-open — 打开的文件夹:背板止于盖顶 T 接,不再互相压线 -->
+  <symbol id="folder-open" data-cat="file" data-src="own" data-note="打开的文件夹:背板止于盖顶 T 接,不再互相压线" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 V7 a2 2 0 0 1 2 -2 h4 l2 2 h6 a2 2 0 0 1 2 2 v1.8"/><path d="M3 18 L6.4 10.8 H21.6 L18.2 18 Z"/></symbol>
+  <!-- file — 文档:单张纸+折角(copy/paste/clear-canvas 共用母题) -->
+  <symbol id="file" data-cat="file" data-src="own" data-note="文档:单张纸+折角(copy/paste/clear-canvas 共用母题)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6a1.7 1.7 0 0 1 1.7-1.7h6.6l4 4v11.5a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 20.8z"/><path d="M12.3 3.9V8h4"/></symbol>
+  <!-- book — 书:合上的书侧视——左脊直立、封面与书页在右、脊底一道弧连回封面(与 file 单张纸同族体量,不画文字)【WebXiaoHeiWu 书库工程卡片占位图（无缩略图时,替代名字首字）；2026-09-10 fable 自画未过目】 -->
+  <symbol id="book" data-cat="file" data-src="own" data-note="书:合上的书侧视——左脊直立、封面与书页在右、脊底一道弧连回封面(与 file 单张纸同族体量,不画文字)【WebXiaoHeiWu 书库工程卡片占位图（无缩略图时,替代名字首字）；2026-09-10 fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5 V4.6 A2.1 2.1 0 0 1 7.1 2.5 H19.5 V17.3 H7.1"/><path d="M7.1 17.3 A2.2 2.2 0 0 0 7.1 21.7 H19.5 V17.3"/><path d="M9.5 6.5 H16"/></symbol>
+  <!-- trash-can — 垃圾桶:桶身收口(feather 是直筒);与 fluent(圆提手/更低)、heroicons(弧形透视)亦不同 — own -->
+  <symbol id="trash-can" data-cat="file" data-src="own" data-note="垃圾桶:桶身收口(feather 是直筒);与 fluent(圆提手/更低)、heroicons(弧形透视)亦不同 — own" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 9.5v9"/><path d="M14 9.5v9"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <!-- restore-trash — 同上但盖只掀 -16° -->
+  <symbol id="restore-trash" data-cat="file" data-src="own" data-note="同上但盖只掀 -16°" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icRtB"><rect width="24" height="24" fill="#fff" stroke="none"/><g stroke="#000" stroke-width="4.5" fill="none" stroke-linecap="round"><path d="M12 19.2 V9.6"/><path d="M9.4 12.2 L12 9.6 L14.6 12.2"/></g></mask><g mask="url(#icRtB)"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><g transform="rotate(-16 5 6) translate(0 1.66)"><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></g></g><path d="M12 19.2 V9.6"/><path d="M9.4 12.2 L12 9.6 L14.6 12.2"/></symbol>
+  <!-- clear-trash — 清空回收站:桶身改虚线表示已空 -->
+  <symbol id="clear-trash" data-cat="file" data-src="own" data-note="清空回收站:桶身改虚线表示已空" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-dasharray="2.4 2.2"/><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <!-- rename — 重命名:文字光标+铅笔 -->
+  <symbol id="rename" data-cat="file" data-src="own" data-note="重命名:文字光标+铅笔" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5V5.5h9v2"/><path d="M8 5.5v13"/><path d="M6 18.5h4"/><path d="M14.5 16.8 L19.2 12.1 L21.3 14.2 L16.6 18.9 L13.9 19.5 Z"/></symbol>
+  <!-- image — 从图片新建:相框+山+太阳 -->
+  <symbol id="image" data-cat="file" data-src="own" data-note="从图片新建:相框+山+太阳" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.3" cy="10" r="1.7"/><path d="M3.6 17.2 L9 11.8 L13 15.8 L16 12.8 L20.4 17.2"/></symbol>
+  <!-- new — 新建:纯加号(等长十字线) -->
+  <symbol id="new" data-cat="file" data-src="own" data-note="新建:纯加号(等长十字线)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/> <line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <!-- hierarchy -->
+  <!-- move-to-folder — 移入文件夹(定 2 号):小 folder + 弧箭头, 箭头头部在 folder 内 · 尾巴在外 -->
+  <symbol id="move-to-folder" data-cat="hierarchy" data-src="own" data-note="移入文件夹(定 2 号):小 folder + 弧箭头, 箭头头部在 folder 内 · 尾巴在外" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(7.46 5.6) scale(0.68)" stroke-width="2.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g><path d="M2.6 20.6 A9.5 9.5 0 0 1 13.2 13.6"/><g transform="rotate(30 13.5 13.6)"><path d="M10.4 12.6 L13.5 13.6 L12.7 16.6"/></g></symbol>
+  <!-- create-folder — 加号做成右下角徽标 -->
+  <symbol id="create-folder" data-cat="hierarchy" data-src="own" data-note="加号做成右下角徽标" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icCfd"><rect width="24" height="24" fill="#fff" stroke="none"/><circle cx="17.6" cy="17.6" r="4.6" fill="#000" stroke="none"/></mask><g mask="url(#icCfd)"><g transform="translate(-1.2 -1.6) scale(0.86)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></g><path d="M14.6 17.6 H20.6 M17.6 14.6 V20.6"/></symbol>
+  <!-- lock — 锁:体 13x11+锁梁抬高(腿3.5),整体居中 -->
+  <symbol id="lock" data-cat="hierarchy" data-src="own" data-note="锁:体 13x11+锁梁抬高(腿3.5),整体居中" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10" width="13" height="11"/><path d="M8.8 10 V6.5 a3.2 3.2 0 0 1 6.4 0 V10"/></symbol>
+  <!-- unlock — 开锁:同 lock 体型+锁梁弹开 -->
+  <symbol id="unlock" data-cat="hierarchy" data-src="own" data-note="开锁:同 lock 体型+锁梁弹开" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10" width="13" height="11"/><path d="M8.8 10 V6.5 a3.2 3.2 0 0 1 6.3 -1.1"/></symbol>
+  <!-- common -->
+  <!-- back — 返回:左向整箭头(带杆;裸 chevron-left 曾因小尺寸渲染差被 sunset) -->
+  <symbol id="back" data-cat="common" data-src="own" data-note="返回:左向整箭头(带杆;裸 chevron-left 曾因小尺寸渲染差被 sunset)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"/><polyline points="11 6 5 12 11 18"/></symbol>
+  <!-- forward — 前进:back 的精确镜像(右向整箭头带杆;与 chevron-right 裸 chevron 分工)【WebXiaoHeiWu 侧栏页头「回退」右邻的「前进」钮（回退之后再回去）；2026-09-10 fable 自画未过目】 -->
+  <symbol id="forward" data-cat="common" data-src="own" data-note="前进:back 的精确镜像(右向整箭头带杆;与 chevron-right 裸 chevron 分工)【WebXiaoHeiWu 侧栏页头「回退」右邻的「前进」钮（回退之后再回去）；2026-09-10 fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12H19"/><polyline points="13 6 19 12 13 18"/></symbol>
+  <!-- x — 叉 -->
+  <symbol id="x" data-cat="common" data-src="own" data-note="叉" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"/></symbol>
+  <!-- check — 勾 -->
+  <symbol id="check" data-cat="common" data-src="own" data-note="勾" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 L9.5 17.5 L19.5 6.5"/></symbol>
+  <!-- chevron-left — ‹ 小尺寸优化裸 chevron:描边 2.4、臂短(14px chip 用)；库里带杆的 back 是另一语义【WeebPaint 参考窗多图时窗底翻页 chip；fable 自画未过目】 -->
+  <symbol id="chevron-left" data-cat="common" data-src="own" data-note="‹ 小尺寸优化裸 chevron:描边 2.4、臂短(14px chip 用)；库里带杆的 back 是另一语义【WeebPaint 参考窗多图时窗底翻页 chip；fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 6 9 12 14.5 18" stroke-width="2.4"/></symbol>
+  <!-- chevron-right — › chevron-left 的精确镜像【WeebPaint 参考窗翻页 chip；fable 自画未过目】 -->
+  <symbol id="chevron-right" data-cat="common" data-src="own" data-note="› chevron-left 的精确镜像【WeebPaint 参考窗翻页 chip；fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 6 15 12 9.5 18" stroke-width="2.4"/></symbol>
+  <!-- chevron-down — 下移:竖线 + 底端 ∨ 箭头 -->
+  <symbol id="chevron-down" data-cat="common" data-src="own" data-note="下移:竖线 + 底端 ∨ 箭头" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/> <polyline points="6 13 12 19 18 13"/></symbol>
+  <!-- chevron-up — 上移:竖线 + 顶端 ∧ 箭头 -->
+  <symbol id="chevron-up" data-cat="common" data-src="own" data-note="上移:竖线 + 顶端 ∧ 箭头" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/> <polyline points="6 11 12 5 18 11"/></symbol>
+  <!-- caret-up — 上调 ▲:圆角实心扁三角(数字框旁上下叠放的小转盘用,12–16px)；与带竿的 chevron-up(上移)分工【JustReadBooks 朗读控制条预设框右侧小转盘「预设加一」；2026-10-02 Claude Opus 5.5 自画未过目】 -->
+  <symbol id="caret-up" data-cat="common" data-src="own" data-note="上调 ▲:圆角实心扁三角(数字框旁上下叠放的小转盘用,12–16px)；与带竿的 chevron-up(上移)分工【JustReadBooks 朗读控制条预设框右侧小转盘「预设加一」；2026-10-02 Claude Opus 5.5 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15.5 L12 8 L18.5 15.5 Z" fill="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <!-- caret-down — 下调 ▼:caret-up 的精确上下镜像【JustReadBooks 朗读控制条预设框右侧小转盘「预设减一」；2026-10-02 Claude Opus 5.5 自画未过目】 -->
+  <symbol id="caret-down" data-cat="common" data-src="own" data-note="下调 ▼:caret-up 的精确上下镜像【JustReadBooks 朗读控制条预设框右侧小转盘「预设减一」；2026-10-02 Claude Opus 5.5 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8.5 L12 16 L18.5 8.5 Z" fill="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <!-- cloud -->
+  <!-- cloud — 云 -->
+  <symbol id="cloud" data-cat="cloud" data-src="feather:cloud" data-note="云" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></symbol>
+  <!-- cloud-synced — 云+勾 -->
+  <symbol id="cloud-synced" data-cat="cloud" data-src="feather:cloud" data-note="云+勾" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="9 13 11 15 15 11"/></symbol>
+  <!-- cloud-upload — 云+上传箭头 (云形统一为 feather 的) -->
+  <symbol id="cloud-upload" data-cat="cloud" data-src="feather:cloud" data-note="云+上传箭头 (云形统一为 feather 的)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="12" y1="17" x2="12" y2="11"/><polyline points="9 14 12 11 15 14"/></symbol>
+  <!-- cloud-download — 云+下载箭头:cloud-upload 的精确上下镜像(箭头绕 y=14 翻转); WeebPaint gallery 同步徽章 newer-on-cloud, 12px 用量 (甲方 20260825 拍板候选 1 号) -->
+  <symbol id="cloud-download" data-cat="cloud" data-src="own" data-note="云+下载箭头:cloud-upload 的精确上下镜像(箭头绕 y=14 翻转); WeebPaint gallery 同步徽章 newer-on-cloud, 12px 用量 (甲方 20260825 拍板候选 1 号)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 17 15 14"/></symbol>
+  <!-- cloud-conflict — 云+感叹号(2.4 描边整体收在云内不破轮廓, 点半径=描边半宽; 与 cloud-pending 问号云成对但云为实线); WeebPaint gallery 同步徽章 conflict, 12px 用量 (甲方 20260825 拍板候选 5 号=大号收内) -->
+  <symbol id="cloud-conflict" data-cat="cloud" data-src="own" data-note="云+感叹号(2.4 描边整体收在云内不破轮廓, 点半径=描边半宽; 与 cloud-pending 问号云成对但云为实线); WeebPaint gallery 同步徽章 conflict, 12px 用量 (甲方 20260825 拍板候选 5 号=大号收内)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="12" y1="9" x2="12" y2="13.8" stroke-width="2.4"/><circle cx="12" cy="17.4" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <!-- cloud-pending — 待判定:虚线云 + 云内问号(加粗 2.4, 遮罩描边留白与云脱开;问号下点的半径=描边半宽) -->
+  <symbol id="cloud-pending" data-cat="cloud" data-src="own" data-note="待判定:虚线云 + 云内问号(加粗 2.4, 遮罩描边留白与云脱开;问号下点的半径=描边半宽)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icQC"><rect width="24" height="24" fill="#fff" stroke="none"/><g transform="translate(-6.00 -8.10) scale(1.500)" stroke="#000" fill="#000" stroke-width="3.33" stroke-linecap="round"><path d="M10.2 12.1a1.9 1.9 0 1 1 2.6 1.75c-.55.25-.8.7-.8 1.35v.4" fill="none"/><circle cx="12" cy="17.5" r="1.67" stroke="none"/></g></mask><g mask="url(#icQC)"><g transform="translate(0 0) scale(1.0)" stroke-width="1.70"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" stroke-dasharray="2.50 2.50"/></g></g><g transform="translate(-6.00 -8.10) scale(1.500)" stroke-width="1.60"><path d="M10.2 12.1a1.9 1.9 0 1 1 2.6 1.75c-.55.25-.8.7-.8 1.35v.4"/><circle cx="12" cy="17.5" r="0.80" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="cloud-unavailable" data-cat="cloud" data-src="feather:cloud" data-note="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="3" y1="3" x2="21" y2="21"/></symbol>
+  <!-- cloud-busy-base — 云端忙 静态件:云轮廓中心挖圆洞, 与 cloud-busy-spinner 叠放合成一个资产 -->
+  <symbol id="cloud-busy-base" data-cat="cloud" data-src="own" data-note="云端忙 静态件:云轮廓中心挖圆洞, 与 cloud-busy-spinner 叠放合成一个资产" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icCBB"><rect width="24" height="24" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="4.9" fill="#000" stroke="none"/></mask><g mask="url(#icCBB)"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></g></symbol>
+  <!-- cloud-busy-spinner — 云端忙 旋转件:弧+箭头, 圆心正在 (12,12) 所以 CSS rotate 原地转不甩 -->
+  <symbol id="cloud-busy-spinner" data-cat="cloud" data-src="own" data-note="云端忙 旋转件:弧+箭头, 圆心正在 (12,12) 所以 CSS rotate 原地转不甩" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.00 8.70 A3.3 3.3 0 1 1 8.90 13.13"/><path d="M10.66 14.61 L8.90 13.13 L8.50 15.39"/></symbol>
+  <!-- download — 下载 -->
+  <symbol id="download" data-cat="cloud" data-src="feather:download" data-note="下载" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <!-- upload — 上传 -->
+  <symbol id="upload" data-cat="cloud" data-src="feather:upload" data-note="上传" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <!-- unload-local-cache — 卸载本地副本:database(=本地) + 斜删除线(mask 留 gap)【非垃圾桶, 云端仍保留】 -->
+  <symbol id="unload-local-cache" data-cat="cloud" data-src="own" data-note="卸载本地副本:database(=本地) + 斜删除线(mask 留 gap)【非垃圾桶, 云端仍保留】" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icUnloadM"><rect width="24" height="24" fill="#fff" stroke="none"/><path d="M4.2 19.8 L19.8 4.2" stroke="#000" stroke-width="4" fill="none"/></mask><g mask="url(#icUnloadM)"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></g><path d="M4.2 19.8 L19.8 4.2"/></symbol>
+  <!-- local-cache — 本地缓存副本:database(=本地已缓存, 与 unload-local-cache 同形去掉删除线) -->
+  <symbol id="local-cache" data-cat="cloud" data-src="own" data-note="本地缓存副本:database(=本地已缓存, 与 unload-local-cache 同形去掉删除线)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <!-- refresh — 刷新:顺时针 3/4 圆 + 箭头(从 12 点绕到 9 点, 箭头尖在右上) -->
+  <symbol id="refresh" data-cat="cloud" data-src="own" data-note="刷新:顺时针 3/4 圆 + 箭头(从 12 点绕到 9 点, 箭头尖在右上)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><!-- 顺时针 3/4 圆 + 箭头：从 12 点出发顺时针绕到 9 点；箭头尖在右上 --> <path d="M21 12a9 9 0 1 1-3.5-7.1"/> <polyline points="21 4 21 9 16 9"/></symbol>
+  <!-- sign-out — 退出登录:门框+向外箭头(通用 logout 图元) -->
+  <symbol id="sign-out" data-cat="cloud" data-src="own" data-note="退出登录:门框+向外箭头(通用 logout 图元)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 4.5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7.5"/><path d="M17 8.5 L20.5 12 L17 15.5"/><path d="M20.5 12H10"/></symbol>
+  <!-- viewport -->
+  <!-- grid — 网格:直角外框 1.2 与内网格线同宽(20260725 甲方定稿; 原 rx1.6 圆角粗框版退役), 内部 4x4 细网格 -->
+  <symbol id="grid" data-cat="viewport" data-src="own" data-note="网格:直角外框 1.2 与内网格线同宽(20260725 甲方定稿; 原 rx1.6 圆角粗框版退役), 内部 4x4 细网格" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="1.2" stroke-linejoin="miter"><rect x="3.5" y="3.5" width="17" height="17"/></g><g stroke-width="1.2"><path d="M7.75 3.5 V20.5"/><path d="M3.5 7.75 H20.5"/><path d="M12.00 3.5 V20.5"/><path d="M3.5 12.00 H20.5"/><path d="M16.25 3.5 V20.5"/><path d="M3.5 16.25 H20.5"/></g></symbol>
+  <!-- ui -->
+  <!-- menu — 汉堡菜单:三条等长横线(y=7/12/17) -->
+  <symbol id="menu" data-cat="ui" data-src="own" data-note="汉堡菜单:三条等长横线(y=7/12/17)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"></line> <line x1="4" y1="12" x2="20" y2="12"></line> <line x1="4" y1="17" x2="20" y2="17"></line></symbol>
+  <symbol id="database" data-cat="ui" data-src="own" data-note="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <!-- more — 溢出菜单:横向三点(原 ⋯ 字符跨平台字形不一) -->
+  <symbol id="more" data-cat="ui" data-src="own" data-note="溢出菜单:横向三点(原 ⋯ 字符跨平台字形不一)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <!-- wrench — 扳手:斜置组合扳手轮廓(feather:wrench 衍生), 20260724 候选 1 号入库 -->
+  <symbol id="wrench" data-cat="ui" data-src="feather:wrench" data-note="扳手:斜置组合扳手轮廓(feather:wrench 衍生), 20260724 候选 1 号入库" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <!-- settings — 设置:齿轮=内圆+外圆+8 根短齿(圆帽)；家族里 sliders 是「调整」别撞【WebXiaoHeiWu 抽屉底栏「设置」入口；fable 自画未过目】 -->
+  <symbol id="settings" data-cat="ui" data-src="own" data-note="设置:齿轮=内圆+外圆+8 根短齿(圆帽)；家族里 sliders 是「调整」别撞【WebXiaoHeiWu 抽屉底栏「设置」入口；fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="7"/><path d="M19.00 12.00 L21.60 12.00"/><path d="M16.95 16.95 L18.79 18.79"/><path d="M12.00 19.00 L12.00 21.60"/><path d="M7.05 16.95 L5.21 18.79"/><path d="M5.00 12.00 L2.40 12.00"/><path d="M7.05 7.05 L5.21 5.21"/><path d="M12.00 5.00 L12.00 2.40"/><path d="M16.95 7.05 L18.79 5.21"/></symbol>
+  <!-- theme — 主题日月同辉:细月牙(大圆挖近等大圆) + 八芒太阳嵌在缺口里, 光芒是与太阳脱开的短线。日月直径比 1.00, 分离角 -30°, 分离距离 1.05 倍月半径;太阳用遮罩描边留白从月牙上抠出白边 -->
+  <symbol id="theme" data-cat="ui" data-src="own" data-note="主题日月同辉:细月牙(大圆挖近等大圆) + 八芒太阳嵌在缺口里, 光芒是与太阳脱开的短线。日月直径比 1.00, 分离角 -30°, 分离距离 1.05 倍月半径;太阳用遮罩描边留白从月牙上抠出白边" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="icTq30近"><rect width="24" height="24" fill="#fff" stroke="none"/><g fill="#000" stroke="#000" stroke-width="3.0" stroke-linecap="round"><circle cx="15.46" cy="9.90" r="3.06"/><path d="M20.56 12.01 L21.87 12.55"/><path d="M17.57 15.00 L18.11 16.31"/><path d="M13.35 15.00 L12.81 16.31"/><path d="M10.36 12.01 L9.05 12.55"/><path d="M10.36 7.79 L9.05 7.25"/><path d="M13.35 4.80 L12.81 3.49"/><path d="M17.57 4.80 L18.11 3.49"/><path d="M20.56 7.79 L21.87 7.25"/></g></mask><g mask="url(#icTq30近)"><path d="M14.10 18.44 A6.97 6.97 0 1 1 7.39 6.81 A6.86 6.86 0 0 0 14.10 18.44 Z"/></g><circle cx="15.46" cy="9.90" r="3.06"/><path d="M20.56 12.01 L21.87 12.55"/><path d="M17.57 15.00 L18.11 16.31"/><path d="M13.35 15.00 L12.81 16.31"/><path d="M10.36 12.01 L9.05 12.55"/><path d="M10.36 7.79 L9.05 7.25"/><path d="M13.35 4.80 L12.81 3.49"/><path d="M17.57 4.80 L18.11 3.49"/><path d="M20.56 7.79 L21.87 7.25"/></symbol>
+  <!-- keyboard — 键盘:圆点加大收紧+空格上移不压框(与 shortcut 不同语义) -->
+  <symbol id="keyboard" data-cat="ui" data-src="own" data-note="键盘:圆点加大收紧+空格上移不压框(与 shortcut 不同语义)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="7.2" cy="9.7" r="1.15" fill="currentColor" stroke="none"/><circle cx="10.4" cy="9.7" r="1.15" fill="currentColor" stroke="none"/><circle cx="13.6" cy="9.7" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.8" cy="9.7" r="1.15" fill="currentColor" stroke="none"/><circle cx="7.2" cy="12.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="10.4" cy="12.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="13.6" cy="12.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.8" cy="12.8" r="1.15" fill="currentColor" stroke="none"/><path d="M8.6 15.6 H15.4"/></symbol>
+  <!-- help — 帮助:圆 + 路径画的问号(不用 text)【WeebPaint ☰ 设置菜单「帮助」= in-app 说明书入口；fable 自画未过目】 -->
+  <symbol id="help" data-cat="ui" data-src="own" data-note="帮助:圆 + 路径画的问号(不用 text)【WeebPaint ☰ 设置菜单「帮助」= in-app 说明书入口；fable 自画未过目】" data-review="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.7 a2.7 2.7 0 0 1 5.4 0 c0 1.9 -2.7 2.1 -2.7 4.1"/><circle cx="12" cy="17.1" r="0.95" fill="currentColor" stroke="none"/></symbol>
+  <!-- archive-box — 归档箱:顶盖条 + 箱体 + 中间把手横线(与 collection 同形, 均出自 lucide:archive) -->
+  <symbol id="archive-box" data-cat="ui" data-src="lucide:archive" data-note="归档箱:顶盖条 + 箱体 + 中间把手横线(与 collection 同形, 均出自 lucide:archive)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z"/> <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/> <path d="M10 13h4"/></symbol>
+</svg>
+<!-- ICON-SPRITE:END -->
+
+    <main class="surface" aria-label="Lecture Slop">
+      <section id="landing" class="landing hidden" aria-live="polite">
+        <svg class="landing-icon" aria-hidden="true"><use href="#book"/></svg>
+        <p class="landing-title" data-i18n="ui.landingTitle">还没有打开的讲义</p>
+        <p class="landing-hint" data-i18n="ui.landingHint">去书架挑一讲，或把 PDF 拖进来。</p>
+        <button class="auth-action primary" id="landingOpenShelf" type="button" data-i18n="ui.openShelf">打开书架</button>
+      </section>
+
+      <!-- 阅读器（src/reader/vn.ts）：slide 胶片 + 三行对话框；常用键在左边、贴边 -->
+      <div id="vn" class="hidden" aria-label="阅读区" data-i18n-aria="ui.readerAria">
+        <div id="bar"><button id="shelfBtn" type="button" aria-label="书架" data-i18n-aria="ui.shelf"><svg class="ic" aria-hidden="true"><use href="#bookshelf"/></svg></button><div class="track"><div class="fill"></div></div><button id="menuBtn" type="button" aria-label="时间表" data-i18n-aria="vn.timetable" hidden><svg class="ic" aria-hidden="true"><use href="#menu"/></svg></button></div>
+        <div id="col">
+          <div id="stage"><div id="strip"></div></div>
+          <div id="box"><button class="nav prev" type="button" aria-label="上一句" data-i18n-aria="vn.prev"><svg class="ic" aria-hidden="true"><use href="#chevron-left"/></svg></button><div id="who"></div><div id="text"></div><div id="pos"></div><div id="seg"></div></div>
+          <div id="dock"><button id="ret" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-undo"/></svg><span data-i18n="vn.back">回到刚才</span></button><button id="gridBtn" type="button" aria-label="纵览" data-i18n-aria="vn.grid"><svg class="ic" aria-hidden="true"><use href="#grid"/></svg></button></div>
+          <div id="expand"></div>
+          <div id="scrub"><div class="t"></div><div class="ttl"></div><div class="ln"></div></div>
+        </div>
+        <div id="gridView"><div class="g"></div></div>
+      </div>
+
+      <div id="openProgress" class="open-progress hidden" role="status" aria-live="polite">
+        <span id="openProgressText"></span>
+        <div class="open-progress-bar"><div class="open-progress-fill" id="openProgressFill"></div></div>
+        <button class="auth-action" id="openProgressCancel" type="button" data-i18n="gal.title">书架</button>
+      </div>
+
+      <div id="galleryFull" class="gallery-full hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-label="书架" data-i18n-aria="gal.aria">
+        <div class="gallery-chrome">
+          <button class="menu-button" id="galleryBack" type="button" aria-label="回到阅读" data-i18n-aria="gal.back" data-i18n-title="gal.back"><svg class="ico" aria-hidden="true"><use href="#back"/></svg></button>
+          <div class="gallery-chrome-title" data-i18n="gal.title">书架</div>
+          <span class="top-spacer" aria-hidden="true"></span>
+          <button class="menu-button cloud-btn" id="galleryCloudBtn" type="button" aria-label="云端" data-i18n-aria="ui.cloud" data-cloud-state="out" aria-haspopup="menu"><svg class="ico" aria-hidden="true"><use href="#cloud"/></svg></button>
+          <button class="menu-button" id="galleryRefreshBtn" type="button" aria-label="刷新云端" data-i18n-aria="gal.refresh" data-i18n-title="gal.refresh" hidden><svg class="ico" aria-hidden="true"><use href="#refresh"/></svg></button>
+          <button class="menu-button" id="galleryUploadBtn" type="button" aria-label="上传 PDF" data-i18n-aria="ui.uploadPdf" data-i18n-title="ui.uploadPdf"><svg class="ico" aria-hidden="true"><use href="#upload"/></svg></button>
+          <button class="menu-button" id="galleryTrashBtn" type="button" aria-label="回收站和备份箱" data-i18n-aria="gal.aside" data-i18n-title="gal.aside"><svg class="ico" aria-hidden="true"><use href="#trash-can"/></svg></button>
+          <button class="menu-button" id="gallerySettingsBtn" type="button" aria-label="设置" data-i18n-aria="gal.settings" data-i18n-title="gal.settings"><svg class="ico" aria-hidden="true"><use href="#wrench"/></svg></button>
+        </div>
+        <div class="gallery-asidebar hidden" id="galleryAsideBar">
+          <button class="auth-action" id="galleryAsideBack" type="button"><svg class="ico" aria-hidden="true"><use href="#back"/></svg><span data-i18n="gal.trashBack">回到书架</span></button>
+          <div class="gallery-aside-tabs" role="tablist">
+            <button class="gallery-aside-tab" id="galleryTabTrash" type="button" role="tab" data-aside="trash"><svg class="ico" aria-hidden="true"><use href="#trash-can"/></svg><span data-i18n="gal.trash">回收站</span></button>
+            <button class="gallery-aside-tab" id="galleryTabBackup" type="button" role="tab" data-aside="backup"><svg class="ico" aria-hidden="true"><use href="#archive-box"/></svg><span data-i18n="gal.backup">备份箱</span></button>
+          </div>
+        </div>
+        <div class="gallery-recent" id="galleryRecent" hidden></div>
+        <div class="gallery-mount" id="galleryMount"></div>
+      </div>
+
+      <div id="toast" class="status-toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- 时间表（阅读器的；src/reader/vn.ts） -->
+    <div id="vnMenu"><div class="panel"></div></div>
+
+    <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true"><span data-i18n="ui.dropHint">松手上传到当前文件夹</span></div>
+    <input type="file" id="uploadInput" accept=".pdf,application/pdf" multiple hidden />
+
+    <section id="settingsView" class="settings-view" hidden role="dialog" aria-modal="true" aria-label="设置" data-i18n-aria="settings.title">
+      <header class="settings-head">
+        <h2 data-i18n="settings.title">设置</h2>
+        <button class="menu-button" id="settingsClose" type="button" aria-label="关闭" data-i18n-aria="common.close"><svg class="ico" aria-hidden="true"><use href="#x"/></svg></button>
+      </header>
+      <div class="settings-body">
+        <details class="settings-section" id="secLook" open>
+        <summary class="settings-section-title" data-i18n="settings.look">界面</summary>
+        <label class="setting-row"><span data-i18n="settings.shelfLayout">书架布局</span><select id="shelfLayoutSelect"><option value="list" data-i18n="settings.shelfList">列表</option><option value="cards" data-i18n="settings.shelfCards">卡片</option></select></label>
+        <label class="setting-row"><span data-i18n="settings.theme">主题</span><select id="themeSelect"><option value="auto" data-i18n="settings.themeAuto">跟随系统</option><option value="day" data-i18n="settings.themeDay">日</option><option value="night" data-i18n="settings.themeNight">夜</option></select></label>
+        <label class="setting-row"><span data-i18n="settings.lang">语言</span><select id="langSelect"></select></label>
+        </details>
+        <details class="settings-section" id="secApp">
+        <summary class="settings-section-title" data-i18n="settings.app">应用</summary>
+        <div class="setting-note" id="storageInfo"></div>
+        <div class="setting-row"><span data-i18n="settings.build">版本</span><span class="setting-value" id="settingsBuild"></span></div>
+        <div class="setting-row"><button class="auth-action" id="checkUpdateButton" type="button" data-i18n="settings.checkUpdate">检查更新</button><button class="auth-action" id="forceUpdateButton" type="button" data-i18n="settings.forceUpdate">清缓存重启</button><button class="auth-action" id="diagButton" type="button" data-i18n="settings.diag">诊断日志</button><button class="auth-action" id="diagCopy" type="button" data-i18n="settings.diagCopy">复制</button></div>
+        <pre id="diagLog" class="diag-log" hidden></pre>
+        </details>
+        <details class="settings-section" id="secDev">
+        <summary class="settings-section-title" data-i18n="settings.dev">开发者</summary>
+        <div class="setting-note" data-i18n="settings.factoryResetHint">还原出厂设置</div>
+        <div class="setting-row"><button class="auth-action danger" id="factoryResetButton" type="button" data-i18n="settings.factoryReset">还原出厂设置…</button></div>
+        </details>
+      </div>
+    </section>
+
+    <div id="busyOverlay" class="idle-overlay busy-overlay hidden" role="dialog" aria-modal="true" aria-label="处理中" data-i18n-aria="ui.busyAria">
+      <div class="idle-card">
+        <p class="idle-title" id="busyOverlayText" data-i18n="ui.busy">处理中…</p>
+        <p class="idle-hint" id="busyOverlayHint" data-i18n="ui.busyHint">请稍候</p>
+      </div>
+    </div>
+
+    <button id="offlineBar" class="offline-bar hidden" type="button" data-state="hidden" aria-live="polite"><svg class="ico" aria-hidden="true"><use href="#cloud-unavailable"/></svg><span class="offline-bar-text"></span></button>
+
+    <div id="updateToast" class="update-toast hidden" role="status" aria-live="polite">
+      <span class="update-text" data-i18n="ui.updateText">有新版本</span>
+      <button class="update-reload" id="updateReloadButton" type="button" data-i18n="ui.updateReload">刷新</button>
+      <button class="update-dismiss" id="updateDismissButton" type="button" aria-label="忽略" data-i18n-aria="ui.updateDismiss"><svg class="ico" aria-hidden="true"><use href="#x"/></svg></button>
+    </div>
+
+    <!-- 通用 sheet（确认 / 输入 / 多选 / 搜索选一项）；sheets.ts -->
+    <div id="sheet" class="crypto-modal hidden" role="dialog" aria-modal="true">
+      <div class="crypto-card" id="sheetCard">
+        <h3 class="crypto-title" id="sheetTitle"></h3>
+        <p class="crypto-hint hidden" id="sheetMessage"></p>
+        <input id="sheetInput" class="crypto-input hidden" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <input id="sheetInput2" class="crypto-input hidden" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="再次输入以确认" data-i18n-ph="ui.sheetInput2Ph" />
+        <ul id="sheetPick" class="sheet-pick hidden" role="listbox"></ul>
+        <p id="sheetError" class="crypto-error hidden"></p>
+        <div id="sheetChoices" class="sheet-choices hidden"></div>
+        <label id="sheetCheck" class="sheet-check hidden"><input type="checkbox" id="sheetCheckInput" /><span id="sheetCheckLabel"></span></label>
+        <div class="crypto-actions">
+          <button id="sheetCancel" class="crypto-button" type="button">取消</button>
+          <button id="sheetConfirm" class="crypto-button primary" type="button">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- sync gate（冲突 / 跳过到离线）：锁屏 + 有限选项，不可 dismiss，压在 busy 之上 -->
+    <div id="gateSheet" class="idle-overlay gate-sheet hidden" role="dialog" aria-modal="true">
+      <div class="idle-card gate-card">
+        <p class="idle-title" id="gateTitle"></p>
+        <p class="idle-hint" id="gateMessage"></p>
+        <div class="gate-spinner hidden" id="gateSpinner" aria-hidden="true"></div>
+        <div class="gate-actions" id="gateActions"></div>
+        <p class="gate-note hidden" id="gateNote"></p>
+      </div>
+    </div>
+
+    <script type="module" src="./dist/lecture-slop-02aa6c5cc587.mjs"></script>
+  </body>
+</html>

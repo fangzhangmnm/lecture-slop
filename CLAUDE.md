@@ -1,0 +1,38 @@
+# Lecture Slop — 给 coding agent 的约定
+
+> created 20261207 by Claude Opus 5.5（那时叫 SlideVN）· 2026-12-09 重写 by Claude Fable 5.2（改名 + 做成家族 PWA 的范式）· as-of v0.2.1。
+> 是什么、怎么用见 `README.md`。家族总规则 `../CLAUDE.md` 照旧。
+
+- **名字**：Lecture Slop（user 2026-12-09：「可能slidesVN这个名字不够响亮，过了一天就没记住确实比较red flag，改名lecture slop吧」）。学术那边做讲义的仓也叫这个名字（`~/jupyter/20130831 Academic/20261206 Lecture Slop`，两个 skill 和各讲的素材），这个仓是看讲义的 app。git 历史里 12-07 到 12-09 的提交写的是 SlideVN。
+- **定位**：user 12-09「我们这个其实就是jrp 2.0」。所以没有转写附件的普通 PDF 也能开（每页一个没有字幕的步）。读论文（JustReadPapers）自己的仓、网址、OneDrive 文件夹都没动；要不要把那边的论文和阅读位置接过来，user 没说，不做。
+- **范式**：user 12-09「做彻底，做成pwa的范式，就是onedrive」「讲义pdf当然是私有」。骨架、接库、书架、离线壳、弹面、黑匣子都是从读书（JustReadBooks 0.2.43）拷来改名的；要改这些先看读书那边现在长什么样，两边别各走各的。
+- **地址**：`https://slides.weebpaint.com/`（正式版）、`/dev/`（开发版；user 12-09「slides.weebpaint.com 呗」）。GitHub Pages（`.github/workflows/deploy.yml`：prod 分支 → `/`，main → `/dev/`；user 12-09「不是gh pages吗」「没宣发先不用走腾讯吧」）。以后要走腾讯云 EdgeOne 时照家族根 `ai-docs/20261128-edgeone-pages-hosting.md` 加一步。**push prod 之前先问 user**。
+- **讲义在哪**：OneDrive 的应用文件夹（`Apps/Lecture Slop/<课程线>/<讲次>.pdf`）。讲义不进这个仓、不上网站。学术仓的 `lecture-slides/local/publish_space_AI.py` 把 PDF 拷进本机的 `~/onedrive/Apps/Lecture Slop/`，OneDrive 客户端传上去（user 12-07：「学术仓需要推appfolder，而不是让我手拷」）。
+- **格式只认 `ai-docs/20261207-interface.md`**：讲义那一侧怎么做是那边的事。要改格式，先改那份文档，再两边一起改。
+- **数据**（等级照家族根 `ai-docs/20261016-data-safety-model.md` §2）：
+
+  | 层 | 键 / 库 | 内容 | 等级 |
+  |---|---|---|---|
+  | 云端应用文件夹 | `<课程线/>讲次.pdf`、`.trash/`、`.backup/` | 讲义 | 一等 |
+  | 云端应用文件夹 | `.lecture-slop/reading-position.json` | 每讲读到哪里（一条的样子写在 `src/position-entry.ts` 头上） | 四等里允许跨设备合并的游标 |
+  | IndexedDB `lecture-slop.defaultStore`（库） | 讲义的本机副本 + 那份集合 | | 本机副本 = 一等（脏的不驱逐） |
+  | localStorage，前缀 `lecture-slop-d7b11efa774476bc:`（device-kv） | theme / lang / shelf-layout / last-open / gallery-folder / last-scene / diag-log | 设备属性、本机指针、黑匣子 | 四等 |
+  | IndexedDB `lecture-slop-d7b11efa774476bc.gallery-registry` | 图库包的多库登记 | 单库，几乎空 | 四等 |
+  | Cache Storage `lecture-slop-<hash>` / `lecture-slop-dev-<hash>` | 离线壳 | | 四等 |
+
+- **接缝**：`src/app-store.ts` 是 `@internal/store` 唯一的值级 import（`src/identifiers.ts` 只准拿 `createIdentifiers`）；`src/encryption.ts` 零 codec；`src/device-kv.ts` 是 localStorage 唯一的入口；阅读器从不改写已有的讲义（`save(` 只在 `src/lectures.ts` 的上传里）。`test/redline-guard.test.mjs` 和 `scripts/build.sh` 守着。
+- **库的版本**：同步库 2.3.6、图库库 0.9.3、加密库 0.2.2、界面零件库 0.1.3。`lockByDefault`（修改锁）和 `fileMarks`（星、收起）没开：阅读器不改讲义。
+- **微软后台登记**：`src/config.ts` 的 `CLIENT_ID`（user 2026-12-09 登记，名称 Lecture Slop，只认个人账号，回调是上面两个网址）。留成空串 = 不接云端的构建：不起登录、不问云端，只存本机。新地址上的登录、同步整条路还没有实测过。
+- **阅读器**：`src/reader/lecture.ts`（从 PDF 的页数和附件算胶片和步，纯函数）+ `src/reader/vn.ts`（界面和手势）。手势、版面、数字是从 12-07 的那张阅读器网页原样搬的，改手势要同时改 README「怎么用」。搬之前的两张网页在 12-09 之前的 git 历史里（那段历史只在本机和 OneDrive 的备份仓的 `master` 分支上，没上 GitHub）。
+- **黄线区**：不接任何第三方网络服务；云端全经 `@internal/store`（OneDrive 应用文件夹）。pdf.js、KaTeX 在 `vendor/`，按相对路径加载。
+- **用户的版式规矩**（从学术仓 `lecture-slides/local/README.md` 搬来）：
+  - 主力设备：iPad mini（常单手拿）、电脑、VR。横屏为主。
+  - 单手拿时拇指在一侧：常用按键放在左边、贴边；「回到刚才」在左下角。
+  - 不要「点一下开始」这类说明性的步骤和文字；不要免责声明；不要说明页。
+  - AI 不判断讲课内容的轻重，阅读器里不加「重点」之类的标记。
+- **下一轮**（user 12-09）：「lecture slop可以加一个可以白板的小窗，这个我下一轮会干」。这一轮没做。
+
+## 命令
+
+`npm test`（node 直跑）· `bash scripts/build.sh`（类型检查 + 接缝 lint + 图标对账 + 裸中文扫描 + esbuild → `dist/lecture-slop-<hash>.mjs`）· `npm run smoke`（无头浏览器：启动、书架、上传、阅读器手势、刷新后位置还在；先 build；有转写的那几项要 `LECTURE_PDF=<一份讲义的路径>`）· `bash scripts/gen-api.sh` · `./bump.sh vX.Y.Z-YYYY-MM-DD`。
+流程图 = `ai-docs/20261209-pipelines.md`（改流程同一个提交更新）。

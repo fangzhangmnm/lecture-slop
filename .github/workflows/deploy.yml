@@ -1,0 +1,73 @@
+# 部署 GitHub Pages：prod 分支 → /，main 分支 → /dev/（家族 dev / prod 分法，照 MoonSinger / JustReadBooks 的 deploy.yml）。
+# created 2026-12-09 by Claude Fable 5.2
+#
+# 各分支自己提交好构建产物（dist/lecture-slop-<hash>.mjs，bash scripts/build.sh）；这里只「拼两个分支 → 上传」，不重新构建。
+# 讲义不在这个仓、也不在网站上（在 OneDrive 的应用文件夹里）。push prod 之前先问 user（家规 #5）。
+# 腾讯云 EdgeOne 现在不走（user 2026-12-09：没宣发先不用）；以后要加照家族根 ai-docs/20261128-edgeone-pages-hosting.md。
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main, prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true   # main + prod 几乎同时推时最后一次赢
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout prod branch
+        id: prod
+        continue-on-error: true   # 正式版还没上线时没有 prod 分支：根目录放一页「去开发版」
+        uses: actions/checkout@v4
+        with:
+          ref: prod
+          path: prod-tree
+
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-tree
+
+      - name: Compose site (prod=/, main=/dev/)
+        run: |
+          mkdir -p site/dev
+          compose() {   # $1 = 源树, $2 = 目标目录
+            for f in index.html manifest.webmanifest service-worker.js styles.css icon.svg icon-192.png icon-512.png; do
+              if [ -e "$1/$f" ]; then cp -p "$1/$f" "$2/"
+              elif [ "$1" = main-tree ]; then echo "main 少了 $f" >&2; return 1
+              fi
+            done
+            for d in vendor dist; do cp -r "$1/$d" "$2/"; done
+          }
+          if [ -f prod-tree/index.html ] && [ -d prod-tree/dist ]; then
+            compose prod-tree site
+          else
+            printf '%s\n' '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lecture Slop</title>' \
+              '<body style="font-family:system-ui,sans-serif;margin:2em;line-height:1.6">Lecture Slop 正式版还没上线。<a href="./dev/">去开发版 →</a></body></html>' > site/index.html
+          fi
+          compose main-tree site/dev
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
