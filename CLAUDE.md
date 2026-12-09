@@ -31,6 +31,12 @@
   - 单手拿时拇指在一侧：常用按键放在左边、贴边；「回到刚才」在左下角。
   - 不要「点一下开始」这类说明性的步骤和文字；不要免责声明；不要说明页。
   - AI 不判断讲课内容的轻重，阅读器里不加「重点」之类的标记。
+- **12-09 上线后的状态**：
+  - iPad 登录成功、同意落地，app 已往 `Apps/Lecture Slop/.lecture-slop/reading-position.json` 写成功。
+  - 学术仓推了六讲进应用文件夹（`publish_appfolder_AI.py`）。
+  - Win Pocket 的 Edge 登录回程报 `server_error`，iPad 能过。这是家族登录故障案卷 `../ai-docs/20260823-onedrive-new-consent-403-and-authority-mismatch.md` §9.1 的「故障 A」（浏览器里的微软登录状态），§12 有这次的记录。
+  - **待办**：在 Win Pocket 的 InPrivate 窗口里试一次登录（user：「我忘了测试inprivate里面能不能授权。也许是我windows登录的错」）。
+  - **还没验过**：书架列出六讲、点开下载阅读、换设备接着读、离线再开。
 - **下一轮**（user 12-09）：「lecture slop可以加一个可以白板的小窗，这个我下一轮会干」。这一轮没做。
 
 ## 命令
