@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e9e7e1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- 不写 apple-mobile-web-app-status-bar-style：iOS 26/27 上 black-translucent 让视口矮一截、状态栏底下加模糊带。见家族根 ai-docs/20261210-ios-standalone-top-blur-bottom-gap-survey.md -->
     <title>Lecture Slop</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
@@ -328,6 +328,6 @@
       </div>
     </div>
 
-    <script type="module" src="./dist/lecture-slop-5e61ce901378.mjs"></script>
+    <script type="module" src="./dist/lecture-slop-aef064dd384b.mjs"></script>
   </body>
 </html>
