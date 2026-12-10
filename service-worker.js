@@ -15,6 +15,7 @@ const STATIC_PRECACHE = [
   "./styles.css",
   "./vendor/internal-css/gallery.css",
   "./vendor/internal-css/workbench-elements.css",
+  "./vendor/internal-css/whiteboard.css",
   "./vendor/msal/msal-browser.min.js",
   // 阅读器离线也要能开讲义：pdf.js 和 KaTeX（公式常用的那几套字体；别的字体用到时进运行时缓存）
   "./vendor/pdfjs/pdf.min.mjs",

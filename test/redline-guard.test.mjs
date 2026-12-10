@@ -82,7 +82,9 @@ describe("redline-guard", () => {
     for (const p of walk("src")) {
       const rel = p.replace(/\\/g, "/");
       if (rel === "src/lectures.ts") continue;
-      readFileSync(p, "utf8").split("\n").forEach((line, i) => { if (!/^\s*\/\//.test(line) && /\.save\(/.test(line)) hits.push(`${rel}:${i + 1} ${line.trim().slice(0, 100)}`); });
+      // 白板停靠窗：wb.save() 是白板引擎交出一包字节（白板工单第 5 件只放内存），不是讲义文件；只放行这一个写法。
+      readFileSync(p, "utf8").split("\n").forEach((line, i) => { if (rel === "src/board-dock.ts" && /\bwb\.save\(\)/.test(line) && !/\.save\(/.test(line.replace(/\bwb\.save\(\)/g, ""))) return;
+        if (!/^\s*\/\//.test(line) && /\.save\(/.test(line)) hits.push(`${rel}:${i + 1} ${line.trim().slice(0, 100)}`); });
     }
     assert(hits.length === 0, "save() outside lectures.ts:\n" + hits.join("\n"));
   });

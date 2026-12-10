@@ -47,3 +47,13 @@ describe("assets", () => {
   });
 });
 
+
+// 图标 sprite 的 symbol id 和页面元素的 id 在同一个文档里：撞名 = getElementById / <use> 找到哪个看先后（2026-12-10 白板图标 text 撞了阅读器的 #text）。
+describe("index.html", () => {
+  it("没有重复的 id（图标名和页面元素不撞）", () => {
+    const html = readFileSync("index.html", "utf8");
+    const seen = new Map(), dup = [];
+    for (const m of html.matchAll(/\sid="([^"]+)"/g)) { if (seen.has(m[1])) dup.push(m[1]); seen.set(m[1], true); }
+    assert(dup.length === 0, "duplicate ids: " + dup.join(", "));
+  });
+});

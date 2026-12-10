@@ -1,6 +1,6 @@
 # 本 app 的图标
 
-54 icons · 提取自家族图标库 `20260708 SVG Icons/icons.svg` · 由 `extract-icons.py` 生成，别手改。
+60 icons · 提取自家族图标库 `../../../../20260708 SVG Icons/icons.svg` · 由 `extract-icons.py` 生成，别手改。
 
 用法：把 sprite 整段内联到 `<body>` 顶部，然后按 id 引用；
 ⚠ sprite 根自带的隐藏样式（1×1 + `opacity:0`）别换成 `display:none`——
@@ -21,6 +21,15 @@
 | name | 说明 |
 |------|------|
 | `pencil` | 铅笔 Bootstrap Icons MIT |
+| `pen` | 钢笔 (定稿;pen-2 加笔杆版已 archive) |
+| `eraser` | 橡皮:18x11 圆角矩形斜置 -45°, 一道分割线在自下端 30% 处(下段=擦头) |
+| `lasso` | 套索:闭合绳圈 + 自左下垂出的绳尾 |
+
+## tool
+
+| name | 说明 |
+|------|------|
+| `text` | 文字工具:框内衬线 T (定稿=原 text-6;其余变体已 archive) |
 
 ## image-processing
 
@@ -34,6 +43,8 @@
 |------|------|
 | `copy` | 两个文件叠放 |
 | `arrow-undo` | 撤销:向左的直角回勾箭头 |
+| `arrow-redo` | 重做:arrow-undo 的水平镜像 |
+| `clear-document` | 清空文档:文档 + 右上角橡皮(放大到 0.72;原位置墨迹顶到 x=24 出框, 已左移到 7.7) |
 
 ## file
 

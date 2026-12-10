@@ -15,6 +15,7 @@ import { auth, initCollections, reconcileCollections, flushCollections, requireS
 import { openLecture, refreshLectureInBackground, offloadLecture, uploadLecture, renameLecture, stemOf, splitPath, isLectureName, NotPdfError } from "./lectures.ts";
 import { getPosition, notePosition, markOpened, movePosition, flushPosition, keepalivePosition, recentLectures } from "./reading-position.ts";
 import { createVnReader, type PdfJs } from "./reader/vn.ts";
+import { createBoardDock } from "./board-dock.ts";
 import { initGalleryHost, shelfLayout } from "./gallery-host.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { runFactoryReset } from "./factory-reset.ts";
@@ -73,9 +74,14 @@ const reader = createVnReader({
   pdfjs: loadPdfjs,
   onPlace: (place) => { if (current) notePosition(current, place); },
   active: () => !!current && !modalOpen(),
+  blocked: () => board.penWriting(),
   text: { lecturer: t("vn.lecturer"), audience: t("vn.audience"), erratum: t("vn.erratum"), collapse: t("vn.collapse") },
 });
+// 白板停靠窗（白板工单第 5 件）：一讲一副，这一件只在内存里
+const board = createBoardDock({ root: $("board"), toggle: $("boardBtn"), relayoutReader: () => reader.relayout() });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => board.refreshTheme());
 function renderMain(): void {
+  board.showLecture(current);
   vnEl.classList.toggle("hidden", !current);
   landingEl.classList.toggle("hidden", !!current);
 }
@@ -174,6 +180,7 @@ const galleryHost = initGalleryHost({
 requireStore().files.onRenamed((from, to) => {
   movePosition(from, to);
   if (deviceKvGet(KV_LAST_OPEN) === from) deviceKvSet(KV_LAST_OPEN, to);
+  board.renamed(from, to);
   if (current === from) { current = to; setActiveBookName(to); }
 });
 async function renameActiveLecture(): Promise<string | null> {
@@ -321,7 +328,7 @@ function renderSettings(): void {
   ls.value = lang();
   void requireStore().files.usage().then((u) => { $("storageInfo").textContent = t("settings.storage", { n: u.count, size: humanSize(u.bytes) }); }).catch((e) => reportError(e, "log"));
 }
-$<HTMLSelectElement>("themeSelect").addEventListener("change", (e) => applyTheme((e.target as HTMLSelectElement).value as Theme));
+$<HTMLSelectElement>("themeSelect").addEventListener("change", (e) => { applyTheme((e.target as HTMLSelectElement).value as Theme); board.refreshTheme(); });
 $<HTMLSelectElement>("shelfLayoutSelect").addEventListener("change", (e) => galleryHost.setLayout((e.target as HTMLSelectElement).value === "cards" ? "cards" : "list"));
 $<HTMLSelectElement>("langSelect").addEventListener("change", (e) => setLang((e.target as HTMLSelectElement).value as Lang));
 $("forceUpdateButton").addEventListener("click", () => { void shell.forceReset(); });

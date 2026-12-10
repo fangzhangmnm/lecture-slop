@@ -57,6 +57,8 @@ export interface VnReaderDeps {
     }) => void;
     /** 键盘、滚轮现在归不归阅读器（书架、设置、弹面开着时 = false）。 */
     active: () => boolean;
+    /** 这会儿阅读器不认触摸和笔（白板那边笔正在写：手掌搁在讲义上不翻句）。鼠标、滚轮、键盘不受影响。 */
+    blocked: () => boolean;
     text: {
         lecturer: string;
         audience: string;

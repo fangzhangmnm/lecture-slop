@@ -76,7 +76,7 @@ try {
     check("有转写：打开停在第一步（封面，静默）", start.line === -1, JSON.stringify(start));
     for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
     await waitFor(page, () => window.__ls.place().line >= 0);
-    const at = await page.evaluate(() => ({ place: window.__ls.place(), who: document.getElementById("who").textContent, text: document.getElementById("text").textContent, pos: document.getElementById("pos").textContent }));
+    const at = await page.evaluate(() => ({ place: window.__ls.place(), who: document.getElementById("who").textContent, text: document.getElementById("lineText").textContent, pos: document.getElementById("pos").textContent }));
     check("翻到有字幕的一步：名字牌、正文、第几句都有", !!at.who && !!at.text && /^\d+\/\d+$/.test(at.pos), JSON.stringify(at).slice(0, 200));
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(OUT, "ipadL-read.png") });
@@ -88,7 +88,7 @@ try {
     await page.click("#box .prev");
     check("对话框左边的大键：上一句", (await page.evaluate(() => window.__ls.place())).line === at.place.line);
     // 展开这块板的全部字幕
-    const b2 = await page.locator("#text").boundingBox();
+    const b2 = await page.locator("#lineText").boundingBox();
     await page.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2);
     check("点对话框中间：展开这块板的全部字幕", await page.evaluate(() => getComputedStyle(document.getElementById("expand")).display === "block" && document.querySelectorAll("#expand .row").length > 0));
     await page.keyboard.press("Escape");

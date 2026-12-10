@@ -17,12 +17,13 @@
   | 云端应用文件夹 | `<课程线/>讲次.pdf`、`.trash/`、`.backup/` | 讲义 | 一等 |
   | 云端应用文件夹 | `.lecture-slop/reading-position.json` | 每讲读到哪里（一条的样子写在 `src/position-entry.ts` 头上） | 四等里允许跨设备合并的游标 |
   | IndexedDB `lecture-slop.defaultStore`（库） | 讲义的本机副本 + 那份集合 | | 本机副本 = 一等（脏的不驱逐） |
-  | localStorage，前缀 `lecture-slop-d7b11efa774476bc:`（device-kv） | theme / lang / shelf-layout / last-open / gallery-folder / last-scene / diag-log | 设备属性、本机指针、黑匣子 | 四等 |
+  | localStorage，前缀 `lecture-slop-d7b11efa774476bc:`（device-kv） | theme / lang / shelf-layout / last-open / gallery-folder / last-scene / diag-log / board-open / board-size-stack / board-size-side | 设备属性、本机指针、黑匣子、白板停靠窗开没开和占多大 | 四等 |
+  | 内存（`src/board-dock.ts`） | 每一讲的白板（引擎交出的一包字节） | 刷新就没了；存下来是白板工单第 6 件 | — |
   | IndexedDB `lecture-slop-d7b11efa774476bc.gallery-registry` | 图库包的多库登记 | 单库，几乎空 | 四等 |
   | Cache Storage `lecture-slop-<hash>` / `lecture-slop-dev-<hash>` | 离线壳 | | 四等 |
 
 - **接缝**：`src/app-store.ts` 是 `@internal/store` 唯一的值级 import（`src/identifiers.ts` 只准拿 `createIdentifiers`）；`src/encryption.ts` 零 codec；`src/device-kv.ts` 是 localStorage 唯一的入口；阅读器从不改写已有的讲义（`save(` 只在 `src/lectures.ts` 的上传里）。`test/redline-guard.test.mjs` 和 `scripts/build.sh` 守着。
-- **库的版本**：同步库 2.3.6、图库库 0.9.3、加密库 0.2.2、界面零件库 0.1.3。`lockByDefault`（修改锁）和 `fileMarks`（星、收起）没开：阅读器不改讲义。
+- **库的版本**：同步库 2.3.6、图库库 0.9.3、加密库 0.2.2、界面零件库 0.1.3、白板引擎 0.0.0（开发期的包，用 ScratchPad 仓的 `scripts/engine-dev-install.sh` 装；第一个版本号要等 user 看过引擎的导出面，之后换成 `engine-pull-package.sh` 收货。样式表另拷一份到 `vendor/internal-css/whiteboard.css`）。`lockByDefault`（修改锁）和 `fileMarks`（星、收起）没开：阅读器不改讲义。
 - **微软后台登记**：`src/config.ts` 的 `CLIENT_ID`（user 2026-12-09 登记，名称 Lecture Slop，只认个人账号，回调是上面两个网址）。留成空串 = 不接云端的构建：不起登录、不问云端，只存本机。新地址上的登录、同步整条路还没有实测过。
 - **阅读器**：`src/reader/lecture.ts`（从 PDF 的页数和附件算胶片和步，纯函数）+ `src/reader/vn.ts`（界面和手势）。手势、版面、数字是从 12-07 的那张阅读器网页原样搬的，改手势要同时改 README「怎么用」。搬之前的两张网页在 12-09 之前的 git 历史里（那段历史只在本机和 OneDrive 的备份仓的 `master` 分支上，没上 GitHub）。
 - **黄线区**：不接任何第三方网络服务；云端全经 `@internal/store`（OneDrive 应用文件夹）。pdf.js、KaTeX 在 `vendor/`，按相对路径加载。
@@ -37,9 +38,9 @@
   - Win Pocket 的 Edge 登录回程报 `server_error`，iPad 能过。这是家族登录故障案卷 `../ai-docs/20260823-onedrive-new-consent-403-and-authority-mismatch.md` §9.1 的「故障 A」（浏览器里的微软登录状态），§12 有这次的记录。
   - **待办**：在 Win Pocket 的 InPrivate 窗口里试一次登录（user：「我忘了测试inprivate里面能不能授权。也许是我windows登录的错」）。
   - **还没验过**：书架列出六讲、点开下载阅读、换设备接着读、离线再开。
-- **下一轮**（user 12-09）：「lecture slop可以加一个可以白板的小窗，这个我下一轮会干」。这一轮没做。
+- **白板停靠窗**（user 12-09：「lecture slop可以加一个可以白板的小窗」；2026-12-10 白板工单第 5 件，Claude Opus 5.5；工单 = 家族根 `ai-docs/20261209-whiteboard-engine-and-lecture-slop-dock.md`）：`src/board-dock.ts`。竖屏在讲义下面、横屏（宽 > 高）在右边，分界条能拖；开关是顶条左边书架旁的笔。阅读器的版面按 `#vn` 自己的尺寸算（不按窗口）；`blocked()` 为真（笔在白板上写）时阅读器不认触摸和笔；白板上的两指不算阅读器的捏合；在白板文字框里打字不翻句。一讲一副白板，只在内存里（第 6 件存下来）。`wb.save()` 是引擎交出字节，阅读器纪律的守卫只放行 `src/board-dock.ts` 里这一个写法。
 
 ## 命令
 
-`npm test`（node 直跑）· `bash scripts/build.sh`（类型检查 + 接缝 lint + 图标对账 + 裸中文扫描 + esbuild → `dist/lecture-slop-<hash>.mjs`）· `npm run smoke`（无头浏览器：启动、书架、上传、阅读器手势、刷新后位置还在；先 build；有转写的那几项要 `LECTURE_PDF=<一份讲义的路径>`）· `bash scripts/gen-api.sh` · `./bump.sh vX.Y.Z-YYYY-MM-DD`。
+`npm test`（node 直跑）· `bash scripts/build.sh`（类型检查 + 接缝 lint + 图标对账 + 裸中文扫描 + esbuild → `dist/lecture-slop-<hash>.mjs`）· `npm run smoke`（无头浏览器：启动、书架、上传、阅读器手势、刷新后位置还在；先 build；有转写的那几项要 `LECTURE_PDF=<一份讲义的路径>`）· `node test/board-smoke.mjs`（无头：白板停靠窗；先 build）· `bash scripts/gen-api.sh` · `./bump.sh vX.Y.Z-YYYY-MM-DD`。
 流程图 = `ai-docs/20261209-pipelines.md`（改流程同一个提交更新）。

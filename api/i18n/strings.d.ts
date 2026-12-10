@@ -116,6 +116,62 @@ export declare const S: {
         readonly zh: "纵览";
         readonly en: "Overview";
     };
+    readonly "board.toggle": {
+        readonly zh: "白板";
+        readonly en: "Whiteboard";
+    };
+    readonly "board.aria": {
+        readonly zh: "白板";
+        readonly en: "Whiteboard";
+    };
+    readonly "board.split": {
+        readonly zh: "拖动调整白板大小";
+        readonly en: "Drag to resize the whiteboard";
+    };
+    readonly "board.pen": {
+        readonly zh: "笔";
+        readonly en: "Pen";
+    };
+    readonly "board.eraser": {
+        readonly zh: "橡皮";
+        readonly en: "Eraser";
+    };
+    readonly "board.lasso": {
+        readonly zh: "套索";
+        readonly en: "Lasso";
+    };
+    readonly "board.text": {
+        readonly zh: "文字和公式";
+        readonly en: "Text and formulas";
+    };
+    readonly "board.undo": {
+        readonly zh: "撤销";
+        readonly en: "Undo";
+    };
+    readonly "board.redo": {
+        readonly zh: "重做";
+        readonly en: "Redo";
+    };
+    readonly "board.clear": {
+        readonly zh: "清空这一张";
+        readonly en: "Clear this page";
+    };
+    readonly "board.prevPage": {
+        readonly zh: "上一张";
+        readonly en: "Previous page";
+    };
+    readonly "board.nextPage": {
+        readonly zh: "下一张";
+        readonly en: "Next page";
+    };
+    readonly "board.addPage": {
+        readonly zh: "加一张";
+        readonly en: "Add a page";
+    };
+    readonly "board.textPlaceholder": {
+        readonly zh: "文字 + LaTeX（$…$）· 回车提交";
+        readonly en: "Text + LaTeX ($…$) · Enter to commit";
+    };
     readonly "vn.opening": {
         readonly zh: "正在打开：{name}";
         readonly en: "Opening: {name}";

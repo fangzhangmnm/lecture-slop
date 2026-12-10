@@ -4,6 +4,7 @@
 // created 2026-12-06 by Claude Opus 5.5（12-07 的阅读器网页 里的一段脚本）· 2026-12-09 拆成模块 by Claude Fable 5.2：
 //   手势、版面、数字原样搬；结构（胶片 / 步）搬去 ./lecture.ts；字节由宿主给（不再自己按网址取）；读到哪里报给宿主（不再自己写存储）；
 //   没有 transcript.json 附件的普通 PDF 也能开（每页一个静默步）。手势说明在 README「怎么用」。
+// 版面按 #vn 自己的尺寸算（不按整个窗口）：白板停靠窗开着时 #vn 只占屏幕的一部分（2026-12-10 白板工单第 5 件，Claude Opus 5.5）。
 // 这个文件只碰自己那几块 DOM（index.html 的 #vn 和 #vnMenu）和 pdf.js；不碰 store、不碰存储。
 import { buildLecture, parseTranscript, fmt, sec, firstStepOfFilm, firstStepOfSeg, segOfStep, placeOfStep, stepOfPlace, progressOfStep, stepAtProgress, type Lecture } from "./lecture.ts";
 
@@ -41,6 +42,8 @@ export interface VnReaderDeps {
   onPlace: (place: { page: number; line: number }) => void;
   /** 键盘、滚轮现在归不归阅读器（书架、设置、弹面开着时 = false）。 */
   active: () => boolean;
+  /** 这会儿阅读器不认触摸和笔（白板那边笔正在写：手掌搁在讲义上不翻句）。鼠标、滚轮、键盘不受影响。 */
+  blocked: () => boolean;
   text: { lecturer: string; audience: string; erratum: string; collapse: string };
 }
 export interface VnReader {
@@ -63,9 +66,11 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   const $ = <T extends HTMLElement = HTMLElement>(s: string): T => app.querySelector(s) as T;
   const bar = $("#bar"), track = $("#bar .track"), fill = $("#bar .fill"), menuBtn = $("#menuBtn");
   const col = $("#col"), stage = $("#stage"), strip = $("#strip"), box = $("#box"), ex = $("#expand"), card = $("#scrub");
-  const who = $("#who"), text = $("#text"), posEl = $("#pos"), segEl = $("#seg"), gridG = $("#gridView .g");
+  const who = $("#who"), text = $("#lineText"), posEl = $("#pos"), segEl = $("#seg"), gridG = $("#gridView .g");
   const panel = d.menu.querySelector(".panel") as HTMLElement;
   const canvasAt = (k: number): HTMLCanvasElement => strip.children[k] as HTMLCanvasElement;
+  /** 阅读区自己的宽高（含安全区的内边距，和整屏时的 window.innerWidth / innerHeight 同一个量）。 */
+  const areaW = (): number => app.clientWidth || window.innerWidth, areaH = (): number => app.clientHeight || window.innerHeight;
 
   let lib: PdfJs | null = null;
   let doc: PdfDoc | null = null;
@@ -87,11 +92,11 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   const plain = (): boolean => !!lec && !lec.hasTranscript;
   function layout(): void {
     if (!lec) return;
-    const fs = Math.max(14, Math.min(20, window.innerWidth * 0.017 + 4));
+    const fs = Math.max(14, Math.min(20, areaW() * 0.017 + 4));
     box.style.fontSize = card.style.fontSize = ex.style.fontSize = fs + "px";
     const boxH = plain() ? 0 : Math.ceil((1.5 * 0.72 + 3 * 1.45) * fs + 8 + 18 + 2);   // 名字牌 + 三行正文 + 上下内边距（底下 18px 留给分段条）+ 边框
     box.style.height = boxH + "px"; card.style.height = Math.ceil((1.5 * 0.72 + 3 * 1.45) * fs + 28) + "px"; baseBoxH = boxH; lineH3 = 3 * 1.45 * fs;
-    const vw = window.innerWidth, vh = window.innerHeight, TOP = 18 + 4;
+    const vw = areaW(), vh = areaH(), TOP = 18 + 4;
     const fullH = vh - TOP - 10, fullW = Math.floor(fullH * ratio);
     mode = !plain() && vw >= 1280 && vw / vh >= 1.6 ? "side" : "stack";
     app.classList.toggle("side", mode === "side");
@@ -221,7 +226,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
     while (text.scrollHeight > lineH3 + 1 && sc > 0.8) { sc = +(sc - 0.05).toFixed(2); text.style.fontSize = sc + "em"; }
     const extra = text.scrollHeight - lineH3;
     if (extra > 1) {
-      const room = window.innerHeight - box.getBoundingClientRect().bottom - 6;
+      const room = app.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom - 6;
       box.style.height = (baseBoxH + Math.max(0, Math.min(extra, room))) + "px";
     }
   }
@@ -331,7 +336,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   //   进：浏览时的网格按钮 / Ctrl+滚轮往外（= 触控板捏合）/ 两指捏合 / G；出：点一张进那张，
   //       再按一次网格按钮或 G、Ctrl+滚轮往里、两指张开、Esc = 回到胶片；「回到刚才」= 回到原来那句
   let gridOpen = false, thumbW = 0, thumbJob = 0;
-  function gridCols(): number { const vw = window.innerWidth, vh = window.innerHeight; return vw < vh ? 2 : vw >= 1600 ? 5 : 4; }
+  function gridCols(): number { const vw = areaW(), vh = areaH(); return vw < vh ? 2 : vw >= 1600 ? 5 : 4; }
   function openGrid(): void {
     if (gridOpen || !lec) return;
     if (!browsing) enterBrowse();
@@ -391,6 +396,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   app.addEventListener("pointerdown", (e) => {
     const target = e.target as HTMLElement;
     if (!lec || pinch || menuShown() || target.closest("#bar, .nav, #expand, #dock, #gridView")) return;
+    if (e.pointerType !== "mouse" && d.blocked()) return;
     cancelAnimationFrame(inertia);
     st = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "tap", from: idx, base: offset, trail: [[e.clientY, performance.now()]],
            zone: target.closest("#box") ? "box" : "slide" };
@@ -413,7 +419,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
       if (o > maxOff()) o = maxOff() + (o - maxOff()) / 3;   // 两头阻尼
       if (o < minOff()) o = minOff() + (o - minOff()) / 3;
       setOffset(o);
-    } else if (st.mode === "scrub") scrubTo(st.from + Math.round(dx / window.innerWidth / SCRUB_FULL * lec.steps.length));
+    } else if (st.mode === "scrub") scrubTo(st.from + Math.round(dx / areaW() / SCRUB_FULL * lec.steps.length));
   });
   window.addEventListener("pointerup", (e) => {
     if (!st) return;
@@ -490,7 +496,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   const touches = new Map<number, [number, number]>();
   const spread = (): number => { const [a, b] = [...touches.values()]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; };
   window.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || !lec || !d.active()) return;
+    if (e.pointerType !== "touch" || !lec || !d.active() || !app.contains(e.target as Node) || d.blocked()) return;   // 白板上的两指是白板的
     touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (touches.size === 2) { pinch = { d0: spread(), done: false }; dropStroke(); }
   }, true);
@@ -510,6 +516,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   window.addEventListener("pointercancel", dropStroke);
   document.addEventListener("keydown", (e) => {
     if (!lec || !d.active() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement | null)?.closest?.("textarea, input, [contenteditable]")) return;   // 在白板的文字框里打字
     if (menuShown()) { if (e.key === "Escape") { e.preventDefault(); d.menu.style.display = "none"; } return; }
     if (open && e.key === "Escape") { e.preventDefault(); closeExpand(); return; }
     if (e.key === "g" || e.key === "G") { if (gridOpen) closeGrid(); else openGrid(); return; }
