@@ -1,6 +1,6 @@
 # Lecture Slop — 给 coding agent 的约定
 
-> created 20261207 by Claude Opus 5.5（那时叫 SlideVN）· 2026-12-09 重写 by Claude Fable 5.2（改名 + 做成家族 PWA 的范式）· as-of v0.2.1。
+> created 20261207 by Claude Opus 5.5（那时叫 SlideVN）· 2026-12-09 重写 by Claude Fable 5.2（改名 + 做成家族 PWA 的范式）· as-of v0.2.2（2026-12-10：白板停靠窗 + 每一讲的 sidecar，推了开发版）。
 > 是什么、怎么用见 `README.md`。家族总规则 `../CLAUDE.md` 照旧。
 
 - **名字**：Lecture Slop（user 2026-12-09：「可能slidesVN这个名字不够响亮，过了一天就没记住确实比较red flag，改名lecture slop吧」）。学术那边做讲义的仓也叫这个名字（`~/jupyter/20130831 Academic/20261206 Lecture Slop`，两个 skill 和各讲的素材），这个仓是看讲义的 app。git 历史里 12-07 到 12-09 的提交写的是 SlideVN。
