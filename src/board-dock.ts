@@ -2,10 +2,10 @@
 //   竖屏：讲义在上、白板在下；横屏：讲义在左、白板在右（横屏先给一个能用的摆法，细调放后面）。
 //   中间一条分界条，拖着调大小；开关是阅读器顶条左边书架旁的那个钮。
 //   笔在白板上写的时候（落笔到抬笔后 600 毫秒，引擎报），讲义不认触摸和笔：手掌搁在讲义上不翻句。
-//   一讲一副白板。这一件只在内存里：刷新页面就没了。存下来是第 6 件（每一讲一个小文件，经同步库）。
+//   一讲一副白板，存在这一讲的 sidecar 里（白板工单第 6 件）：这个文件只把字节交给 `storage`、从它那里拿，不知道存在哪。
 // 这个文件只碰自己那块 DOM（index.html 的 #board）和 body 上的两个 class；不碰 store。
 // created 2026-12-10 by Claude Opus 5.5
-import { Whiteboard, type ToolName, type KatexLike } from "@internal/whiteboard";
+import { Whiteboard, WhiteboardFormatError, type ToolName, type KatexLike } from "@internal/whiteboard";
 import { t } from "./i18n/index.ts";
 import { deviceKvGet, deviceKvSet } from "./device-kv.ts";
 
@@ -16,12 +16,31 @@ export interface BoardDockDeps {
   toggle: HTMLElement;
   /** 阅读区的尺寸变了（开关、拖完分界条、转屏）。 */
   relayoutReader: () => void;
+  /** 每一讲的白板字节住哪（src/lecture-sidecar.ts）。 */
+  storage: BoardStorage;
+}
+/** 白板停靠窗对存储的全部要求。 */
+export interface BoardStorage {
+  /** 读这一讲的白板字节；没有 = null。 */
+  load(lecture: string): Promise<Uint8Array | null>;
+  /** 白板变了。take = 存储到时候来取字节（null = 白板是空的）。 */
+  changed(lecture: string, take: () => Uint8Array | null): void;
+  /** 读进来的字节引擎读不了：这次打开期间不要写这一讲的白板。 */
+  slotUnreadable(lecture: string): void;
+  /** 离开这一讲。 */
+  leave(lecture: string): void;
+  /** 和云端对一次；true = 换成了云端那一份，要重读。 */
+  refresh(lecture: string): Promise<boolean>;
 }
 export interface BoardDock {
-  /** 换了一讲（null = 没有开着的讲义：停靠窗收起来）。上一讲的白板留在内存里。 */
+  /** 换了一讲（null = 没有开着的讲义：停靠窗收起来）。 */
   showLecture(name: string | null): void;
-  /** 讲义改名、搬家：那一讲的白板跟着走。 */
+  /** 讲义改名、搬家：眼前这一讲换了名字（文件跟着搬是存储的事）。 */
   renamed(from: string, to: string): void;
+  /** 存储那边换了字节（另一台设备的版本进来了）：重读。 */
+  reload(lecture: string): void;
+  /** 回前台：和云端对一次，换了就重读。 */
+  refreshFromCloud(): void;
   /** 笔正在白板上写。 */
   penWriting(): boolean;
   isOpen(): boolean;
@@ -42,7 +61,7 @@ export function createBoardDock(d: BoardDockDeps): BoardDock {
 
   let wb: Whiteboard | null = null;
   let lecture: string | null = null;
-  const decks = new Map<string, Uint8Array>();          // 不是开着的那几讲的白板（只在内存里，第 6 件接存储）
+  let loadSeq = 0;                                      // 读字节是异步的：只认最后一次
   let open = deviceKvGet(KV_OPEN) === "1";
 
   const side = (): boolean => window.innerWidth > window.innerHeight;
@@ -75,12 +94,31 @@ export function createBoardDock(d: BoardDockDeps): BoardDock {
       onToolChange: reflectTool,
       onHistoryChange: reflectHistory,
       onPageChange: reflectPages,
+      onChange: () => { if (lecture && !host.inert) d.storage.changed(lecture, take); },
     });
     wb.configure({ tool: "pen", singleFingerDraw: false });   // 同 ScratchPad 的默认：单指不写（防手掌），平移、缩放走两指
-    wb.load(lecture ? decks.get(lecture) ?? null : null);
-    if (lecture) decks.delete(lecture);
     reflectTool(wb.settings.tool); reflectHistory(); reflectPages();
+    if (lecture) fill(lecture);
     return wb;
+  }
+  /** 这一讲的白板字节（空的 = null）。 */
+  function take(): Uint8Array | null {
+    if (!wb) return null;
+    const c = wb.itemCounts;
+    return c.strokes || c.texts || wb.pageIds.length > 1 ? wb.save() : null;
+  }
+  /** 从存储读这一讲的白板。读回来之前白板不收输入（这段时间里写的会被读进来的盖掉）。 */
+  function fill(name: string): void {
+    if (!wb) return;
+    const seq = ++loadSeq;
+    host.inert = true;
+    wb.cancelAllPointers(); wb.load(null); reflectPages(); reflectHistory();
+    void d.storage.load(name).then((bytes) => {
+      if (seq !== loadSeq || !wb) return;
+      try { wb.load(bytes); }
+      catch (e) { if (!(e instanceof WhiteboardFormatError)) throw e; d.storage.slotUnreadable(name); }
+      reflectPages(); reflectHistory();
+    }).finally(() => { if (seq === loadSeq) host.inert = false; });
   }
   function reflectTool(tool: ToolName): void {
     for (const n of TOOLS) btn(n).setAttribute("aria-pressed", n === tool ? "true" : "false");
@@ -95,14 +133,6 @@ export function createBoardDock(d: BoardDockDeps): BoardDock {
     pageLabel.textContent = `${at + 1}/${ids.length}`;
     btn("prev").disabled = at <= 0;
     btn("next").disabled = at >= ids.length - 1;
-  }
-
-  /** 把开着的那一讲的白板收进内存（空的不留）。 */
-  function stash(): void {
-    if (!wb || !lecture) return;
-    const c = wb.itemCounts;
-    if (c.strokes || c.texts || wb.pageIds.length > 1) decks.set(lecture, wb.save());
-    else decks.delete(lecture);
   }
 
   function setOpen(v: boolean): void {
@@ -167,17 +197,24 @@ export function createBoardDock(d: BoardDockDeps): BoardDock {
   return {
     showLecture(name) {
       if (name === lecture) return;
-      stash();
+      if (lecture) d.storage.leave(lecture);   // 没落盘的这一下落
       lecture = name;
-      if (wb && name) { wb.load(decks.get(name) ?? null); decks.delete(name); reflectPages(); reflectHistory(); }
-      else if (wb && !name) wb.load(null);
+      if (wb && name) fill(name);
+      else if (wb && !name) { loadSeq++; host.inert = false; wb.load(null); }
       if (open && name) ensureBoard();
       if (arrange()) d.relayoutReader();
       if (open && name) wb?.resize();
     },
-    renamed(from, to) {
-      if (lecture === from) lecture = to;
-      const b = decks.get(from); if (b) { decks.delete(from); decks.set(to, b); }
+    renamed(from, to) { if (lecture === from) lecture = to; },
+    reload(name) { if (wb && lecture === name) fill(name); },
+    refreshFromCloud() {
+      const name = lecture;
+      if (!wb || !name || host.inert) return;
+      const seq = ++loadSeq;
+      host.inert = true;
+      wb.cancelAllPointers();
+      void d.storage.refresh(name).then((changed) => { if (changed && seq === loadSeq) fill(name); }, () => {})
+        .finally(() => { if (seq === loadSeq) host.inert = false; });
     },
     penWriting: () => !!wb && wb.penWriting,
     isOpen: () => open && !!lecture,

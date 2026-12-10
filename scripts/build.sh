@@ -52,8 +52,9 @@ if [ -n "$HITS" ]; then echo "[build] ✗ value-level @internal/encryption impor
 HITS=$(grep -rnE "(from|import)[[:space:]]*\(?[[:space:]]*['\"](@internal/(store|encryption|gallery|workbench-elements)/[^'\"]+|(\.{1,2}/)+store/[^'\"]*)['\"]" src test --include='*.ts' --include='*.mjs' | grep -vE "@internal/store/testing['\"]|@internal/gallery/gallery.css|@internal/workbench-elements/workbench-elements.css" || true)
 if [ -n "$HITS" ]; then echo "[build] ✗ deep import into package internals / legacy baked store path:" >&2; echo "$HITS" >&2; exit 1; fi
 #   ③ 读者纪律：已有的讲义从不改写——`.save(` 只准出现在上传模块 src/lectures.ts（uploadLecture，mode:"new"）。
-#      白板停靠窗 src/board-dock.ts 的 wb.save() 是白板引擎交出一包字节（第 5 件只放内存），不是讲义文件。
-HITS=$(grep -rnE "\.save\(" src --include='*.ts' | grep -v "^src/lectures.ts" | grep -vE "^src/board-dock.ts:[0-9]+:.*\bwb\.save\(\)" || true)
+#      白板停靠窗 src/board-dock.ts 的 wb.save() 是白板引擎交出一包字节，不是写文件。
+#      src/lecture-sidecar.ts 的 sidecarFile(…).save( 是写这一讲的 sidecar（白板工单第 6 件），不是讲义；注释行不算。
+HITS=$(grep -rnE "\.save\(" src --include='*.ts' | grep -v "^src/lectures.ts" | grep -vE "^src/board-dock.ts:[0-9]+:.*\bwb\.save\(\)" | grep -vE "^src/lecture-sidecar.ts:[0-9]+:(\s*//|.*\bsidecarFile\([^()]*\)\.save\()" || true)
 if [ -n "$HITS" ]; then echo "[build] ✗ file.save() outside src/lectures.ts (the reader never rewrites a lecture):" >&2; echo "$HITS" >&2; exit 1; fi
 echo "[build] ✓ seams clean"
 

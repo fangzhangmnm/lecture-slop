@@ -15,14 +15,14 @@
   | 层 | 键 / 库 | 内容 | 等级 |
   |---|---|---|---|
   | 云端应用文件夹 | `<课程线/>讲次.pdf`、`.trash/`、`.backup/` | 讲义 | 一等 |
+  | 云端应用文件夹 | `.sidecar/<讲义的路径>.sidecar` | 每一讲的 sidecar：zip，一样东西一格，现在只有白板那一格（格式 = `ai-docs/20261210-sidecar-format.md`） | 一等（user 2026-12-10） |
   | 云端应用文件夹 | `.lecture-slop/reading-position.json` | 每讲读到哪里（一条的样子写在 `src/position-entry.ts` 头上） | 四等里允许跨设备合并的游标 |
   | IndexedDB `lecture-slop.defaultStore`（库） | 讲义的本机副本 + 那份集合 | | 本机副本 = 一等（脏的不驱逐） |
-  | localStorage，前缀 `lecture-slop-d7b11efa774476bc:`（device-kv） | theme / lang / shelf-layout / last-open / gallery-folder / last-scene / diag-log / board-open / board-size-stack / board-size-side | 设备属性、本机指针、黑匣子、白板停靠窗开没开和占多大 | 四等 |
-  | 内存（`src/board-dock.ts`） | 每一讲的白板（引擎交出的一包字节） | 刷新就没了；存下来是白板工单第 6 件 | — |
+  | localStorage，前缀 `lecture-slop-d7b11efa774476bc:`（device-kv） | theme / lang / shelf-layout / last-open / gallery-folder / last-scene / diag-log / board-open / board-size-stack / board-size-side / sidecar-unpushed | 设备属性、本机指针、黑匣子、白板停靠窗开没开和占多大、哪几讲的 sidecar 落了本机还没推上去 | 四等 |
   | IndexedDB `lecture-slop-d7b11efa774476bc.gallery-registry` | 图库包的多库登记 | 单库，几乎空 | 四等 |
   | Cache Storage `lecture-slop-<hash>` / `lecture-slop-dev-<hash>` | 离线壳 | | 四等 |
 
-- **接缝**：`src/app-store.ts` 是 `@internal/store` 唯一的值级 import（`src/identifiers.ts` 只准拿 `createIdentifiers`）；`src/encryption.ts` 零 codec；`src/device-kv.ts` 是 localStorage 唯一的入口；阅读器从不改写已有的讲义（`save(` 只在 `src/lectures.ts` 的上传里）。`test/redline-guard.test.mjs` 和 `scripts/build.sh` 守着。
+- **接缝**：`src/app-store.ts` 是 `@internal/store` 唯一的值级 import（`src/identifiers.ts` 只准拿 `createIdentifiers`）；`src/encryption.ts` 零 codec；`src/device-kv.ts` 是 localStorage 唯一的入口；阅读器从不改写已有的讲义（`save(` 只在 `src/lectures.ts` 的上传里）；写 sidecar 的只有 `src/lecture-sidecar.ts`（守卫和构建脚本逐名放行 `sidecarFile(…).save(`）。`test/redline-guard.test.mjs` 和 `scripts/build.sh` 守着。
 - **库的版本**：同步库 2.3.6、图库库 0.9.3、加密库 0.2.2、界面零件库 0.1.3、白板引擎 0.0.0（开发期的包，用 ScratchPad 仓的 `scripts/engine-dev-install.sh` 装；第一个版本号要等 user 看过引擎的导出面，之后换成 `engine-pull-package.sh` 收货。样式表另拷一份到 `vendor/internal-css/whiteboard.css`）。`lockByDefault`（修改锁）和 `fileMarks`（星、收起）没开：阅读器不改讲义。
 - **微软后台登记**：`src/config.ts` 的 `CLIENT_ID`（user 2026-12-09 登记，名称 Lecture Slop，只认个人账号，回调是上面两个网址）。留成空串 = 不接云端的构建：不起登录、不问云端，只存本机。新地址上的登录、同步整条路还没有实测过。
 - **阅读器**：`src/reader/lecture.ts`（从 PDF 的页数和附件算胶片和步，纯函数）+ `src/reader/vn.ts`（界面和手势）。手势、版面、数字是从 12-07 的那张阅读器网页原样搬的，改手势要同时改 README「怎么用」。搬之前的两张网页在 12-09 之前的 git 历史里（那段历史只在本机和 OneDrive 的备份仓的 `master` 分支上，没上 GitHub）。
@@ -38,7 +38,13 @@
   - Win Pocket 的 Edge 登录回程报 `server_error`，iPad 能过。这是家族登录故障案卷 `../ai-docs/20260823-onedrive-new-consent-403-and-authority-mismatch.md` §9.1 的「故障 A」（浏览器里的微软登录状态），§12 有这次的记录。
   - **待办**：在 Win Pocket 的 InPrivate 窗口里试一次登录（user：「我忘了测试inprivate里面能不能授权。也许是我windows登录的错」）。
   - **还没验过**：书架列出六讲、点开下载阅读、换设备接着读、离线再开。
-- **白板停靠窗**（user 12-09：「lecture slop可以加一个可以白板的小窗」；2026-12-10 白板工单第 5 件，Claude Opus 5.5；工单 = 家族根 `ai-docs/20261209-whiteboard-engine-and-lecture-slop-dock.md`）：`src/board-dock.ts`。竖屏在讲义下面、横屏（宽 > 高）在右边，分界条能拖；开关是顶条左边书架旁的笔。阅读器的版面按 `#vn` 自己的尺寸算（不按窗口）；`blocked()` 为真（笔在白板上写）时阅读器不认触摸和笔；白板上的两指不算阅读器的捏合；在白板文字框里打字不翻句。一讲一副白板，只在内存里（第 6 件存下来）。`wb.save()` 是引擎交出字节，阅读器纪律的守卫只放行 `src/board-dock.ts` 里这一个写法。
+- **白板停靠窗**（user 12-09：「lecture slop可以加一个可以白板的小窗」；2026-12-10 白板工单第 5 件，Claude Opus 5.5；工单 = 家族根 `ai-docs/20261209-whiteboard-engine-and-lecture-slop-dock.md`）：`src/board-dock.ts`。竖屏在讲义下面、横屏（宽 > 高）在右边，分界条能拖；开关是顶条左边书架旁的笔。阅读器的版面按 `#vn` 自己的尺寸算（不按窗口）；`blocked()` 为真（笔在白板上写）时阅读器不认触摸和笔；白板上的两指不算阅读器的捏合；在白板文字框里打字不翻句。一讲一副白板，存在这一讲的 sidecar 里（见下一条）；停靠窗只把字节交给 `storage`（`BoardStorage`，定义在 `board-dock.ts`），不知道存在哪。`wb.save()` 是引擎交出字节，阅读器纪律的守卫只放行 `src/board-dock.ts` 里这一个写法。
+- **每一讲的 sidecar**（2026-12-10 白板工单第 6 件，Claude Fable 5.2；存法 user 当天看过：「好，都同意」）：`.sidecar/<讲义的路径>.sidecar`，种类表多一行、一等、zip 容器、一样东西一格。格式和读写的规矩 = `ai-docs/20261210-sidecar-format.md`；容器 = `src/sidecar/`（纯函数，node 直接测）；经库存取 = `src/lecture-sidecar.ts`。
+  - user 12-10 定的：后缀叫 sidecar（不叫 notes）；一等；删讲义时 sidecar 留在原地；每一讲上次翻到第几张、视图不记；要一个加东西不用升大版本的容器（「不用吃书，不会加新东西之后导致之前的都读不出来」）。
+  - 节奏：白板变了攒 1 秒落本机（换一讲、切后台不等）；推云停 10 秒一次、最多 30 秒一次。打开一讲的白板时先和云端对一次，对完之前白板不收输入（对的过程中写的东西会被换进来的那份盖掉）。
+  - **往 sidecar 里加东西 = 在 `src/sidecar/container.ts` 加一个格的名字，由那样东西自己的模块读写那一格；不改容器、不动别的格。** 不认识的格原样带回，读不了的格不写回。
+  - 书架上「有 N 讲没同步好」那一问把没推上去的 sidecar 刨掉了（书架上看不到 sidecar）；离线常驻条上的份数是库报的总数，包括 sidecar。
+  - 没做：书签（user 12-10 要做，放不放进 sidecar 没定）。
 
 ## 命令
 

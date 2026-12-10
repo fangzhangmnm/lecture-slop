@@ -8,12 +8,15 @@
 //   · autoCacheOpenedFile:true：开过就留本机（离线能读）。
 //   · readOnlyFiles:false：能把 PDF 拖进来上传；但 app 从不 save 到已有的讲义（lint：save 只在 lectures.ts）。
 //   · offlineUploadReplay:"ask"；encryption：零 codec；2.3 的 lockByDefault / fileMarks 不开（修改锁要专门一轮；阅读器不改讲义，没有要锁的）。
-//   · 采纳云端字节前验 `%PDF-` 头（挡登录页 HTML 这类假 200）。
+//   · 采纳云端字节前验 `%PDF-` 头（挡登录页 HTML 这类假 200）；sidecar 那一行验 zip 的记号。
+//   · sidecar（`.sidecar/…`，白板工单第 6 件）：同一个库、种类表多一行、一等。它要写已有的文件，所以写它的只有 src/lecture-sidecar.ts 一处（守卫逐名放行）。
+//     `.sidecar/` 底下的不进书架的帧、不进「云端没了」的收敛（hidden）。
 
 import { createStore, createOneDriveProvider, requestStoragePersistence, isCached, isDirty } from "@internal/store";
 import type { Store, Collection, OneDriveAuth } from "@internal/store";
 import { APP_ID, CLIENT_ID, AUTHORITY, SCOPES, MSAL_URL, COLLECTIONS, HIDDEN_NAME_RE } from "./config.ts";
-import { DOC_KINDS } from "./identifiers.ts";
+import { DOC_KINDS, SIDECAR_DIR, SIDECAR_KIND } from "./identifiers.ts";
+import { looksLikeZip } from "./sidecar/container.ts";
 import { storeUI } from "./store-ui.ts";
 import { appEncryption } from "./encryption.ts";
 import { cloudOnline } from "./cloud-watch.ts";
@@ -43,7 +46,7 @@ const store: Store = createStore({
   reconcilePolicy: "app-driven",
   validateAdopt: async (plain) => looksLikePdf(new Uint8Array(await plain.slice(0, 1024).arrayBuffer())),
   // 文档种类表（store 0.16，提案 = 库仓 ai-docs/20260929-proposal-doc-types.md）：身份怎么切、取回撞名戳插在哪，全由这张表推导。同一张表 src/identifiers.ts 也造了一份给纯代码用。
-  docKinds: DOC_KINDS,
+  docKinds: DOC_KINDS.map((k) => (k.kind === SIDECAR_KIND ? { ...k, validate: async (plain: Blob) => looksLikeZip(new Uint8Array(await plain.slice(0, 4).arrayBuffer())) } : k)),
   autoCacheOpenedFile: true,
   offlineUploadReplay: "ask",
   readOnlyFiles: false,
@@ -51,7 +54,7 @@ const store: Store = createStore({
   isOnline: cloudOnline,   // 2026-11-03：判成连不上 = 库一条网都不打（store 2.2.4 起 collection 也认这个；家族设计稿 cloud-gate §3）
   activeIdentifier: () => _activeBook,
   // 夹里有什么是 store 的事（0.14.0）：写入方半成品 *.part / ~* / .tmp 与 v1 遗留 session.json / library.json 不进帧、不进 cloud-gone 收敛
-  hidden: (identifier) => HIDDEN_NAME_RE.test(identifier),
+  hidden: (identifier) => HIDDEN_NAME_RE.test(identifier) || identifier === SIDECAR_DIR || identifier.startsWith(`${SIDECAR_DIR}/`),
 });
 
 export function requireStore(): Store { return store; }

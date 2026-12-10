@@ -159,6 +159,49 @@ try {
   await page.waitForTimeout(400);
   check("回到上一讲：那一讲的白板还在（两张）", opened && (await counts()) === "1/2", String(await counts()));
 
+  // ── 第 6 件：白板存在这一讲的 sidecar 里 ──
+  const reopen = async (name, pages) => {
+    await page.reload();
+    await waitFor(page, () => !!window.__ls);
+    await waitFor(page, (n) => window.__ls.current() === n, name);
+    await waitFor(page, () => !document.getElementById("board").classList.contains("hidden") && !document.querySelector("#board .board-host").inert);
+    await page.waitForTimeout(300);
+    return (await counts()) === pages;
+  };
+  await page.waitForTimeout(1300);   // 攒 1 秒落本机
+  check("刷新页面：这一讲的白板还在（两张）", await reopen("board-a.pdf", "1/2"), String(await counts()));
+  check("刷新之后：撤销是灭的（undo 历史不进文件）", await page.evaluate(() => document.querySelector('#board [data-act="undo"]').disabled));
+  // 画完马上切后台（不等那 1 秒）
+  await page.click('#board [data-act="add"]');
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  check("加一张后马上切后台，再刷新：三张", await reopen("board-a.pdf", "1/3"), String(await counts()));
+  // 讲义改名：sidecar 跟着走
+  const renamed = await page.evaluate(() => window.__ls.rename("board-renamed"));
+  await waitFor(page, () => window.__ls.current() === "board-renamed.pdf");
+  await page.waitForTimeout(500);
+  check("讲义改名：白板还在眼前", renamed?.ok === true && (await counts()) === "1/3", JSON.stringify(renamed));
+  await page.click('#board [data-act="add"]');
+  await page.waitForTimeout(1300);
+  check("改名之后再写、刷新：白板在新名字下面（四张）", await reopen("board-renamed.pdf", "1/4"), String(await counts()));
+  // 另一讲没受影响；从没画过的讲没有白板
+  await page.evaluate(() => document.getElementById("shelfBtn").click());
+  await waitFor(page, () => !document.getElementById("galleryFull").classList.contains("hidden"));
+  const openedB = await page.evaluate(async () => { const el = [...document.querySelectorAll("#galleryMount *")].find((e) => e.children.length === 0 && /board-b/.test(e.textContent ?? "")); el?.click(); return !!el; });
+  if (openedB) await waitFor(page, () => window.__ls.current() === "board-b.pdf" && document.querySelectorAll("#strip canvas").length === 2);
+  await page.waitForTimeout(400);
+  await waitFor(page, () => !document.querySelector("#board .board-host").inert);
+  check("没画过的那一讲：空白的一张", openedB && (await counts()) === "1/1", JSON.stringify({ openedB, cur: await page.evaluate(() => window.__ls.current()), pages: await counts() }));
+  check("书架上看不到 sidecar", await page.evaluate(() => { document.getElementById("shelfBtn").click(); return !/sidecar/i.test(document.getElementById("galleryMount").textContent ?? ""); }));
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  if (!(await page.evaluate(() => document.getElementById("galleryFull").classList.contains("hidden")))) {
+    await page.evaluate(async () => { const el = [...document.querySelectorAll("#galleryMount *")].find((e) => e.children.length === 0 && /board-b/.test(e.textContent ?? "")); el?.click(); });
+    await waitFor(page, () => document.getElementById("galleryFull").classList.contains("hidden"));
+  }
+
   // 关掉
   await page.click("#boardBtn");
   await page.waitForTimeout(300);

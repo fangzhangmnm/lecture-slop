@@ -19,6 +19,8 @@ export const HIDDEN_NAME_RE = /(^|\/)([^/]*\.part|~[^/]*|[^/]*\.tmp)$/i;
 export const POSITION_DEBOUNCE_MS = 10_000;
 /** 一直在翻也最多这么久推一次。 */
 export const POSITION_HEARTBEAT_MS = 30_000;
+/** 白板变了之后攒这么久落本机（sidecar；推云的节律用上面两个数）。 */
+export const SIDECAR_LOCAL_DEBOUNCE_MS = 1000;
 /** 前台轮询云端新鲜度的周期；只复查当前这一讲 + 当前夹。 */
 export const FOREGROUND_POLL_MS = 60_000;
 /** 问云端的硬超时。 */

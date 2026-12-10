@@ -16,6 +16,8 @@ import { openLecture, refreshLectureInBackground, offloadLecture, uploadLecture,
 import { getPosition, notePosition, markOpened, movePosition, flushPosition, keepalivePosition, recentLectures } from "./reading-position.ts";
 import { createVnReader, type PdfJs } from "./reader/vn.ts";
 import { createBoardDock } from "./board-dock.ts";
+import { lectureSidecar, unpushedSidecarCount, type SidecarNotice } from "./lecture-sidecar.ts";
+import { isSidecarPath } from "./identifiers.ts";
 import { initGalleryHost, shelfLayout } from "./gallery-host.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { runFactoryReset } from "./factory-reset.ts";
@@ -77,8 +79,10 @@ const reader = createVnReader({
   blocked: () => board.penWriting(),
   text: { lecturer: t("vn.lecturer"), audience: t("vn.audience"), erratum: t("vn.erratum"), collapse: t("vn.collapse") },
 });
-// 白板停靠窗（白板工单第 5 件）：一讲一副，这一件只在内存里
-const board = createBoardDock({ root: $("board"), toggle: $("boardBtn"), relayoutReader: () => reader.relayout() });
+// 白板停靠窗（白板工单第 5 件）：一讲一副，存在这一讲的 sidecar 里（第 6 件，src/lecture-sidecar.ts）
+const board = createBoardDock({ root: $("board"), toggle: $("boardBtn"), relayoutReader: () => reader.relayout(), storage: lectureSidecar });
+const SIDECAR_NOTICE: Record<SidecarNotice, Parameters<typeof t>[0]> = { "unreadable": "sidecar.unreadable", "slot-unreadable": "sidecar.slotUnreadable", "save-failed": "sidecar.saveFailed", "not-synced": "sidecar.notSynced" };
+lectureSidecar.wire({ notice: (kind) => setStatus(t(SIDECAR_NOTICE[kind]), { error: true }), replaced: (lecture) => board.reload(lecture) });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => board.refreshTheme());
 function renderMain(): void {
   board.showLecture(current);
@@ -178,6 +182,8 @@ const galleryHost = initGalleryHost({
 });
 // 身份变更事件源 = store：无论谁发起的改名 / 移动，按路径键的伴生数据跟着搬：阅读位置、本机「上次那一讲」指针、正开着的那一讲的身份。
 requireStore().files.onRenamed((from, to) => {
+  if (isSidecarPath(from)) return;   // sidecar 自己跟着讲义搬家时库也会报：不是讲义
+  lectureSidecar.renamed(from, to);
   movePosition(from, to);
   if (deviceKvGet(KV_LAST_OPEN) === from) deviceKvSet(KV_LAST_OPEN, to);
   board.renamed(from, to);
@@ -371,8 +377,8 @@ const watch = createCloudWatch({
 });
 onCloudOffChange(() => { renderCloudButton(); });
 window.addEventListener("pageshow", (e: PageTransitionEvent) => { if (e.persisted) { hiddenAt = 0; void watch.check("wake"); } });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt ||= Date.now(); keepalivePosition(); void flushPosition(); void flushCollections(); } });
-window.addEventListener("pagehide", (e: PageTransitionEvent) => { if (!e.persisted) { keepalivePosition(); void flushCollections(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt ||= Date.now(); keepalivePosition(); lectureSidecar.flush(); void flushPosition(); void flushCollections(); } });
+window.addEventListener("pagehide", (e: PageTransitionEvent) => { if (!e.persisted) { keepalivePosition(); lectureSidecar.flush(); void flushCollections(); } });
 window.addEventListener("online", () => {
   renderCloudButton();
   if (!cloudConfigured) return;
@@ -392,6 +398,7 @@ async function resumeSync(): Promise<void> {
   void offerResolveUnsynced();
   await reconcileCollections();
   await refreshCurrent({ askCloud: true });
+  board.refreshFromCloud();   // 白板眼前没有改动时和云端对一次（另一台设备写过的进来）
   if (galleryHost.isOpen()) { galleryHost.refresh(); renderRecent(); }
 }
 {
@@ -443,7 +450,9 @@ function afterSignIn(): Promise<void> {
 let askedUnsynced = false;
 async function offerResolveUnsynced(): Promise<void> {
   if (askedUnsynced || !auth.isSignedIn() || !cloudOnline()) return;
-  const n = await requireStore().files.dirty.count().catch((e) => { reportError(e, "log"); return 0; });
+  lectureSidecar.kick();   // 这一讲的 sidecar 没推上去的：接着推，不用问
+  // sidecar 书架上看不到，别的讲的等打开那一讲时推：这一问只数讲义
+  const n = (await requireStore().files.dirty.count().catch((e) => { reportError(e, "log"); return 0; })) - unpushedSidecarCount();
   if (n <= 0) return;
   askedUnsynced = true;
   diagNote("sync", `unsynced lectures after sign-in: ${n} → offer shelf attention view`);
@@ -482,6 +491,6 @@ window.addEventListener("unhandledrejection", (event) => {
   const err = event.reason instanceof Error ? event.reason : new Error(String(event.reason));
   reportError(err, err.message === "Not signed in" ? "log" : "error");
 });
-// 给无头测试看的小窗口（只读）：现在开着哪一讲、停在哪。
-(window as unknown as { __ls?: unknown }).__ls = { current: () => current, place: () => reader.place(), version: APP_VERSION };
+// 给无头测试用的小窗口：现在开着哪一讲、停在哪；rename = 给开着的这一讲改名（和书架上改名走同一个函数，不经输入框）。
+(window as unknown as { __ls?: unknown }).__ls = { current: () => current, place: () => reader.place(), version: APP_VERSION, rename: (stem: string) => (current ? renameLecture(current, stem) : null) };
 void boot();

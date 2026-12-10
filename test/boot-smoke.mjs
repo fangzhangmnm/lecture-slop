@@ -9,7 +9,9 @@ import { existsSync } from "node:fs";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const wpRequire = createRequire(new URL("../../20260524 WeebPaint/package.json", import.meta.url));
+// 仓在家族根下；在 .claude/worktrees/ 里跑时多上三层（同 test/board-smoke.mjs）
+const wpPkg = ["../../", "../../../../../"].map((up) => new URL(up + "20260524 WeebPaint/package.json", import.meta.url)).find((u) => existsSync(u));
+const wpRequire = createRequire(wpPkg ?? new URL("../../20260524 WeebPaint/package.json", import.meta.url));
 const { chromium } = wpRequire("playwright");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, "out");

@@ -77,15 +77,28 @@ describe("redline-guard", () => {
     }
     assert(hits.length === 0, "seam violations:\n" + hits.join("\n"));
   });
-  it("阅读器纪律：file.save() 只在 src/lectures.ts（上传，mode:\"new\"）——已有的讲义从不改写", () => {
+  it("阅读器纪律：file.save() 只在 src/lectures.ts（上传，mode:\"new\"）——已有的讲义从不改写；sidecar 只在 src/lecture-sidecar.ts 写", () => {
     const hits = [];
+    // 放行的写法，逐个文件逐个名字：
+    //   src/board-dock.ts 的 wb.save() = 白板引擎交出一包字节，不是写文件；
+    //   src/lecture-sidecar.ts 的 sidecarFile(…).save( = 写这一讲的 sidecar（白板工单第 6 件；路径只能是 sidecarPathOf 算出来的）。
+    const ALLOWED = { "src/board-dock.ts": /\bwb\.save\(\)/g, "src/lecture-sidecar.ts": /\bsidecarFile\([^()]*\)\.save\(/g };
     for (const p of walk("src")) {
       const rel = p.replace(/\\/g, "/");
       if (rel === "src/lectures.ts") continue;
-      // 白板停靠窗：wb.save() 是白板引擎交出一包字节（白板工单第 5 件只放内存），不是讲义文件；只放行这一个写法。
-      readFileSync(p, "utf8").split("\n").forEach((line, i) => { if (rel === "src/board-dock.ts" && /\bwb\.save\(\)/.test(line) && !/\.save\(/.test(line.replace(/\bwb\.save\(\)/g, ""))) return;
-        if (!/^\s*\/\//.test(line) && /\.save\(/.test(line)) hits.push(`${rel}:${i + 1} ${line.trim().slice(0, 100)}`); });
+      readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+        if (/^\s*\/\//.test(line)) return;
+        const rest = ALLOWED[rel] ? line.replace(ALLOWED[rel], "") : line;
+        if (/\.save\(/.test(rest)) hits.push(`${rel}:${i + 1} ${line.trim().slice(0, 100)}`);
+      });
     }
     assert(hits.length === 0, "save() outside lectures.ts:\n" + hits.join("\n"));
+  });
+  it("sidecar 的文件对象只从 sidecarPathOf 算出来的路径造：src/lecture-sidecar.ts 里 requireStore().file( 只出现在 sidecarFile 那一行", () => {
+    const lines = readFileSync("src/lecture-sidecar.ts", "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l) && /\.file\(/.test(l));
+    assert(lines.length === 1 && /^const sidecarFile = /.test(lines[0]), "unexpected .file( in lecture-sidecar.ts:\n" + lines.join("\n"));
+    const paths = [...readFileSync("src/lecture-sidecar.ts", "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").matchAll(/sidecarFile\(([^,()]+)/g)].map((m) => m[1].trim());
+    const bad = paths.filter((x) => !["path", "o.path", "src", "dst"].includes(x));
+    assert(bad.length === 0, "sidecarFile called with something that is not a sidecar path: " + bad.join(", "));
   });
 });

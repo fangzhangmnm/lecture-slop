@@ -3,12 +3,12 @@
 // 本层只做：路径约定、把库的结果翻成界面能画的东西。**从不改写已有的讲义**（save 只出现在上传，mode:"new" 撞名不覆盖）。
 import type { FreshResult, RawFile } from "@internal/store";
 import { requireStore, auth, looksLikePdf } from "./app-store.ts";
-import { identifiers, LECTURE_SUFFIX } from "./identifiers.ts";
+import { identifiers, LECTURE_KIND, LECTURE_SUFFIX } from "./identifiers.ts";
 import { HIDDEN_NAME_RE, BIG_LECTURE_BYTES } from "./config.ts";
 import { cloudOnline } from "./cloud-watch.ts";
 
 /** 是不是讲义：种类表认得（`.pdf`）∧ 不是隐藏名。 */
-export function isLectureName(path: string): boolean { return identifiers.parse(path) != null && !HIDDEN_NAME_RE.test(path); }
+export function isLectureName(path: string): boolean { return identifiers.parse(path)?.kind === LECTURE_KIND && !HIDDEN_NAME_RE.test(path); }
 export function splitPath(path: string): { dir: string; base: string } { const i = path.lastIndexOf("/"); return i < 0 ? { dir: "", base: path } : { dir: path.slice(0, i), base: path.slice(i + 1) }; }
 /** 显示名 = 主干（去夹、去 .pdf）；不是讲义的名字退回最后一段。 */
 export function stemOf(path: string): string { return identifiers.parse(path)?.stem ?? splitPath(path).base; }

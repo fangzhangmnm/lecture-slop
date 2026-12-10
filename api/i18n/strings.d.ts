@@ -640,6 +640,22 @@ export declare const S: {
         readonly zh: "有 {n} 讲是离线时存到本机的，现在推到云端？";
         readonly en: "{n} lecture(s) were saved locally while offline. Push them to the cloud now?";
     };
+    readonly "sidecar.unreadable": {
+        readonly zh: "这一讲的白板文件读不了（不是这个 app 认得的样子）。这次写的不会存，也不会去改那个文件。";
+        readonly en: "This lecture's whiteboard file can't be read. What you write now won't be saved, and the file is left untouched.";
+    };
+    readonly "sidecar.slotUnreadable": {
+        readonly zh: "这一讲的白板是更新版本的 app 写的，或者坏了，这版读不了。这次写的不会存，也不会去改它。";
+        readonly en: "This lecture's whiteboard was written by a newer app version or is damaged. What you write now won't be saved, and it is left untouched.";
+    };
+    readonly "sidecar.saveFailed": {
+        readonly zh: "白板没存下来（写本机失败）。";
+        readonly en: "The whiteboard could not be saved on this device.";
+    };
+    readonly "sidecar.notSynced": {
+        readonly zh: "这一讲的白板没同步：这台和云端各有一份。这次照常存在本机，下次打开这一讲再问。";
+        readonly en: "This lecture's whiteboard is not in sync: this device and the cloud each have a version. It keeps saving on this device; you'll be asked again next time you open this lecture.";
+    };
     readonly "fmt.tooNew": {
         readonly zh: "有讲义的阅读记录是更新版本的 app 写的，这版不认、也不会改它（更新 app 后照常）。";
         readonly en: "Some reading records were written by a newer app version; this version will neither read nor overwrite them (update the app to use them).";

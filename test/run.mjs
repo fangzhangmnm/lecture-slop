@@ -8,6 +8,7 @@ import "./valuable-save.test.mjs";
 import "./lecture.test.mjs";
 import "./reading-position.test.mjs";
 import "./page-title.test.mjs";
+import "./sidecar-container.test.mjs";
 import { run } from "./runner.mjs";
 console.log("\n  Lecture Slop —— app 域测试（store / gallery 契约在各包 test/）\n");
 await run();
