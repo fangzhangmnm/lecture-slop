@@ -96,7 +96,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
     box.style.fontSize = card.style.fontSize = ex.style.fontSize = fs + "px";
     const boxH = plain() ? 0 : Math.ceil((1.5 * 0.72 + 3 * 1.45) * fs + 8 + 18 + 2);   // 名字牌 + 三行正文 + 上下内边距（底下 18px 留给分段条）+ 边框
     box.style.height = boxH + "px"; card.style.height = Math.ceil((1.5 * 0.72 + 3 * 1.45) * fs + 28) + "px"; baseBoxH = boxH; lineH3 = 3 * 1.45 * fs;
-    const vw = areaW(), vh = areaH(), TOP = 18 + 4;
+    const vw = areaW(), vh = areaH(), TOP = bar.offsetHeight + 4;   // 顶条的高度只在 styles.css 里
     const fullH = vh - TOP - 10, fullW = Math.floor(fullH * ratio);
     mode = !plain() && vw >= 1280 && vw / vh >= 1.6 ? "side" : "stack";
     app.classList.toggle("side", mode === "side");
@@ -395,7 +395,7 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   const dropStroke = (): void => { if (st) { clearTimeout(st.timer); st = null; card.style.display = "none"; } };
   app.addEventListener("pointerdown", (e) => {
     const target = e.target as HTMLElement;
-    if (!lec || pinch || menuShown() || target.closest("#bar, .nav, #expand, #dock, #gridView")) return;
+    if (!lec || pinch || menuShown() || target.closest("#bar, .nav, #expand, #gridView")) return;
     if (e.pointerType !== "mouse" && d.blocked()) return;
     cancelAnimationFrame(inertia);
     st = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "tap", from: idx, base: offset, trail: [[e.clientY, performance.now()]],
