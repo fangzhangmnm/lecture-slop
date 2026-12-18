@@ -254,7 +254,7 @@ body:has(.offline-bar:not(.hidden)) .status-toast { bottom: calc(var(--bottom-fl
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #vn.hidden { display: none; }
 #vn * { box-sizing: border-box; }
-#bar { position: relative; height: 18px; cursor: pointer; z-index: 3; }
+#bar { position: relative; height: 18px; cursor: pointer; z-index: 6; background: var(--bg); }   /* 不透明、压在胶片和纵览上面：iOS 主屏 app 拿最上层的颜色填状态栏下面那一条，透明会模糊（家族根 ai-docs/20261210-ios-standalone-top-blur-bottom-gap-survey.md） */
 #bar .track { position: absolute; left: 78px; right: 44px; top: 8px; height: 3px; background: var(--bar); border-radius: 2px; }
 #bar .tick { position: absolute; top: -2px; width: 1px; height: 7px; background: var(--fw); }
 #bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
@@ -281,11 +281,11 @@ body:has(.offline-bar:not(.hidden)) .status-toast { bottom: calc(var(--bottom-fl
 #seg { position: absolute; left: 80px; right: 18px; bottom: 8px; height: 3px; display: flex; gap: 2px; }
 #seg i { flex: 1; background: var(--bar); border-radius: 2px; }
 #seg i.on { background: var(--accent); }
-#dock { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6; display: none; gap: 10px; }
+#dock { position: absolute; top: calc(26px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 7; display: none; gap: 10px; }   /* 浏览、纵览时右上角：回到刚才、纵览（user 12-18） */
 #vn.dragging #dock { display: flex; }
-#ret, #gridBtn { display: flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 22px; border: 1px solid var(--line); background: var(--box); color: var(--accent);
-  font-size: 16px; font-weight: 600; font-family: inherit; box-shadow: 0 2px 10px rgba(0,0,0,.2); cursor: pointer; touch-action: manipulation; }
-#gridBtn { padding: 10px 14px; color: var(--ink); }
+#ret, #gridBtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 1px solid var(--line); background: var(--box); color: var(--ink);
+  font-family: inherit; box-shadow: 0 2px 10px rgba(0,0,0,.2); cursor: pointer; touch-action: manipulation; }
+#ret { color: var(--accent); }
 #vn.grid #gridBtn { background: var(--accent); color: var(--box); border-color: var(--accent); }
 #expand { position: absolute; left: 0; top: 0; display: none; z-index: 4; overflow-y: auto; touch-action: pan-y;
   background: var(--box); border: 1px solid var(--line); border-radius: 10px; padding: 10px 0; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
@@ -321,11 +321,11 @@ body:has(.offline-bar:not(.hidden)) .status-toast { bottom: calc(var(--bottom-fl
 #vn .ic { width: 1em; height: 1em; display: block; }
 #menuBtn .ic, #shelfBtn .ic { width: 20px; height: 20px; margin: 2px auto 0; }
 #box .nav .ic { width: 30px; height: 30px; margin: 0 auto; }
-#ret .ic, #gridBtn .ic { width: 18px; height: 18px; }
+#ret .ic, #gridBtn .ic { width: 20px; height: 20px; }
 #expand .handle .ic { width: 18px; height: 18px; }
 /* 纵览：整条胶片排成网格，点一张进那张 */
 #gridView { position: absolute; inset: 0; z-index: 5; display: none; overflow-y: auto; touch-action: pan-y; background: var(--bg);
-  padding: calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  padding: calc(78px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
 #vn.grid #gridView { display: block; }
 #gridView .g { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 14px 12px; max-width: 1800px; margin: 0 auto; }
 #gridView .cell { cursor: pointer; }
