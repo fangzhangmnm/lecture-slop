@@ -249,7 +249,9 @@ body:has(.offline-bar:not(.hidden)) .status-toast { bottom: calc(var(--bottom-fl
   :root[data-theme="auto"] { --vn-bg: #1a1a19; --vn-box: #262624; --vn-ink: #ecebe6; --vn-fw: #7c7a74; --vn-line: #3a3936; --vn-accent: #6fc39a; --vn-note: #8fb0ff; --vn-q: #a8a7a2; --vn-bar: #44433f; }
 }
 #vn, #vnMenu { --bg: var(--vn-bg); --box: var(--vn-box); --ink: var(--vn-ink); --fw: var(--vn-fw); --line: var(--vn-line); --accent: var(--vn-accent); --note: var(--vn-note); --q: var(--vn-q); --bar: var(--vn-bar); }
-#vn { position: fixed; inset: 0; z-index: var(--z-page); touch-action: none; background: var(--bg); color: var(--ink); overflow: hidden;
+#reader { position: fixed; inset: 0; z-index: var(--z-page); background-color: var(--vn-bg); }   /* 外框：见 index.html 的注释。里面的层不能用 fixed，否则 iOS 往上找会停在它们身上 */
+#reader:has(> #vn.hidden) { display: none; }
+#vn { position: absolute; inset: 0; z-index: 1; touch-action: none; background: var(--bg); color: var(--ink); overflow: hidden;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #vn.hidden { display: none; }
@@ -339,7 +341,7 @@ body:has(.offline-bar:not(.hidden)) .status-toast { bottom: calc(var(--bottom-fl
 /* ═══ 白板停靠窗（#board；src/board-dock.ts）：竖屏在讲义下面，横屏（宽 > 高）在右边。--board-size 由脚本按拖到的比例写在 body 上 ═══ */
 body.board-open #vn { bottom: var(--board-size); padding-bottom: 0; }
 body.board-open.board-side #vn { bottom: 0; right: var(--board-size); padding-bottom: env(safe-area-inset-bottom); padding-right: 0; }
-#board { position: fixed; left: 0; right: 0; bottom: 0; height: var(--board-size); z-index: var(--z-page); display: flex; flex-direction: column;
+#board { position: absolute; left: 0; right: 0; bottom: 0; height: var(--board-size); z-index: 2; display: flex; flex-direction: column;
   background: var(--vn-bg); color: var(--vn-ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   --wb-ink: var(--vn-ink); --wb-bg: var(--vn-box); --wb-line: var(--vn-line); --wb-accent: var(--vn-accent); --wb-ink-soft: var(--vn-fw); }

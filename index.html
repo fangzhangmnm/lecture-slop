@@ -184,6 +184,9 @@
         <button class="auth-action primary" id="landingOpenShelf" type="button" data-i18n="ui.openShelf">打开书架</button>
       </section>
 
+      <!-- 阅读器的外框：铺满全屏、不透明的 fixed 层，阅读区和白板停靠窗都在里面（absolute）。iOS 主屏 app 拿顶部正中这一层的底色填状态栏那一带；
+           白板停在右边时阅读区只剩一半宽，它自己当不了这一层。见家族根 ai-docs/20261210-ios-standalone-top-blur-bottom-gap-survey.md -->
+      <div id="reader">
       <!-- 阅读器（src/reader/vn.ts）：slide 胶片 + 三行对话框；常用键在左边、贴边 -->
       <div id="vn" class="hidden" aria-label="阅读区" data-i18n-aria="ui.readerAria">
         <div id="bar"><button id="shelfBtn" type="button" aria-label="书架" data-i18n-aria="ui.shelf"><svg class="ic" aria-hidden="true"><use href="#bookshelf"/></svg></button><button id="boardBtn" type="button" aria-pressed="false" aria-label="白板" data-i18n-aria="board.toggle"><svg class="ic" aria-hidden="true"><use href="#pencil"/></svg></button><div class="track"><div class="fill"></div></div><button id="ret" type="button" aria-label="回到刚才" data-i18n-aria="vn.back" title="回到刚才" data-i18n-title="vn.back"><svg class="ic" aria-hidden="true"><use href="#arrow-undo"/></svg></button><button id="gridBtn" type="button" aria-label="纵览" data-i18n-aria="vn.grid"><svg class="ic" aria-hidden="true"><use href="#grid"/></svg></button><button id="menuBtn" type="button" aria-label="时间表" data-i18n-aria="vn.timetable" hidden><svg class="ic" aria-hidden="true"><use href="#menu"/></svg></button></div>
@@ -218,6 +221,8 @@
           </div>
           <div class="board-host"></div>
         </div>
+      </div>
+
       </div>
 
       <div id="openProgress" class="open-progress hidden" role="status" aria-live="polite">
@@ -328,6 +333,6 @@
       </div>
     </div>
 
-    <script type="module" src="./dist/lecture-slop-6303fd68ad95.mjs"></script>
+    <script type="module" src="./dist/lecture-slop-0c732ae1eb9e.mjs"></script>
   </body>
 </html>
