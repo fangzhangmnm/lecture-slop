@@ -32,6 +32,8 @@ export interface GalleryHostDeps {
   currentDir: () => string;
   onOpened?: () => void;
   onClosed?: () => void;
+  /** 书架换了文件夹（人在书架里点的，或者宿主开书架时指定的）：后退键要记（src/nav.ts）。 */
+  onFolderChanged?: (folder: string) => void;
 }
 const KV_FOLDER = "gallery-folder";
 /** 书架布局（device-kv；默认列表：长名字整行；读书那边 user 2026-09-19 定的，照搬）。 */
@@ -91,7 +93,7 @@ export function initGalleryHost(d: GalleryHostDeps) {
       subtitle: (item) => (neverUploaded(item) ? t("galx.localOnly") : null),
       marker: (item) => (isUnread(item.identifier) ? "unread" : null),
     },
-    folderMemory: { get: () => deviceKvGet(KV_FOLDER) ?? "", set: (p) => deviceKvSet(KV_FOLDER, p || null) },
+    folderMemory: { get: () => deviceKvGet(KV_FOLDER) ?? "", set: (p) => { deviceKvSet(KV_FOLDER, p || null); d.onFolderChanged?.(p || ""); } },
     isGalleryVisible: () => document.body.dataset.mode === "gallery",
     reportError: (e, level) => reportError(e, level ?? "error"),
     reloadApp: () => location.reload(),
@@ -100,14 +102,15 @@ export function initGalleryHost(d: GalleryHostDeps) {
   };
   let gallery: Gallery | null = null;
   function ensureMounted(): Gallery { if (!gallery) gallery = createGallery(d.mountEl, deps); return gallery; }
-  async function open(): Promise<void> {
+  /** 开书架。at = 开在哪个文件夹、哪个视图（后退、前进回到书架的某一条时给）；不给 = 正开着的那一讲所在的文件夹、文件视图。 */
+  async function open(at?: { folder: string; view: GalleryView }): Promise<void> {
     await d.flushLocal();
     const g = ensureMounted();
     document.body.dataset.mode = "gallery";
     d.fullEl.classList.remove("hidden"); d.fullEl.setAttribute("aria-hidden", "false");
-    const dir = d.currentDir();
+    const dir = at ? at.folder : d.currentDir();
     if (dir !== g.handle.getFolder()) g.handle.setFolder(dir);
-    g.handle.setView("files");
+    g.handle.setView(at ? at.view : "files");
     deviceKvSet(KV_SCENE, "gallery");
     d.onOpened?.();
   }

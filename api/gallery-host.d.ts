@@ -18,11 +18,16 @@ export interface GalleryHostDeps {
     currentDir: () => string;
     onOpened?: () => void;
     onClosed?: () => void;
+    /** 书架换了文件夹（人在书架里点的，或者宿主开书架时指定的）：后退键要记（src/nav.ts）。 */
+    onFolderChanged?: (folder: string) => void;
 }
 export type ShelfLayout = "cards" | "list";
 export declare function shelfLayout(): ShelfLayout;
 export declare function initGalleryHost(d: GalleryHostDeps): {
-    open: () => Promise<void>;
+    open: (at?: {
+        folder: string;
+        view: GalleryView;
+    }) => Promise<void>;
     close: () => void;
     isOpen: () => boolean;
     openAttention: () => Promise<void>;

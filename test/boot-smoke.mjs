@@ -64,6 +64,27 @@ try {
   await page.reload(); await waitFor(page, () => !!window.__ls && window.__ls.current() === "plain.pdf" && !!window.__ls.place());
   check("刷新后回到同一份、同一页", (await page.evaluate(() => window.__ls.place())).page === 1, JSON.stringify(await page.evaluate(() => window.__ls.place())));
 
+  // ── 后退、前进（src/nav.ts；这里走的是历史记录的接口，不是浏览器工具栏上的那个钮）──
+  const shelfShown = () => !document.getElementById("galleryFull").classList.contains("hidden");
+  const shelfHidden = () => document.getElementById("galleryFull").classList.contains("hidden");
+  await page.goBack(); await waitFor(page, shelfShown);
+  check("后退：从讲义回到书架", (await page.evaluate(() => window.__ls.screen())).scene === "shelf" && page.url().startsWith(base));
+  await page.goForward(); await waitFor(page, shelfHidden);
+  check("前进：回到那一讲、原来那一页", await page.evaluate(() => window.__ls.screen().name === "plain.pdf" && window.__ls.current() === "plain.pdf" && window.__ls.place().page === 1));
+  const lenBefore = await page.evaluate(() => history.length);
+  await page.click("#shelfBtn"); await waitFor(page, shelfShown);
+  check("书架钮 = 按后退：历史不多加条", await page.evaluate((n) => history.length === n && window.__ls.screen().scene === "shelf", lenBefore));
+  await page.click("#galleryBack"); await waitFor(page, shelfHidden);
+  check("书架上的「回到阅读」：回那一讲", (await page.evaluate(() => window.__ls.screen())).name === "plain.pdf");
+  {
+    const fresh = await ctx.newPage(); watch(fresh);   // 新开一个标签：直接进上次那一讲，下面垫着一条书架
+    await fresh.goto(base); await waitFor(fresh, () => !!window.__ls && window.__ls.current() === "plain.pdf" && !!window.__ls.screen());
+    check("新开直接进上次那一讲：历史里眼前这一条是讲义", (await fresh.evaluate(() => window.__ls.screen())).scene === "lecture");
+    await fresh.goBack(); await waitFor(fresh, shelfShown);
+    check("新开之后按后退：先回书架，没有离开 app", fresh.url().startsWith(base) && (await fresh.evaluate(() => window.__ls.screen())).scene === "shelf");
+    await fresh.close();
+  }
+
   // ── 有转写的一讲 ──
   if (!LECTURE || !existsSync(LECTURE)) console.log("· 跳过有转写的那几项：没给 LECTURE_PDF，或者那个文件不在");
   else {
@@ -141,9 +162,22 @@ try {
   check("设置：版本号", await page.evaluate(() => !document.getElementById("settingsView").hidden && /^v\d/.test(document.getElementById("settingsBuild").textContent)));
   await page.screenshot({ path: join(OUT, "settings.png") });
   await page.click("#settingsClose");
+  await waitFor(page, () => document.getElementById("settingsView").hidden);
+  check("关设置：回到书架", (await page.evaluate(() => window.__ls.screen())).settings === false);
+  await page.click("#gallerySettingsBtn");
+  await page.goBack(); await waitFor(page, () => document.getElementById("settingsView").hidden);
+  check("设置开着按后退：关设置，书架还在", await page.evaluate(() => !document.getElementById("galleryFull").classList.contains("hidden") && window.__ls.screen().scene === "shelf"));
+  await page.click("#galleryTrashBtn");
+  check("回收站：书架的一层", await page.evaluate(() => window.__ls.screen().view === "trash" && !document.getElementById("galleryAsideBar").classList.contains("hidden")));
+  // 菜单开着按后退（书架最底下那一条下面没有自己的条了，按后退就是离开 app，所以在回收站这一层里试）
   await page.click("#galleryCloudBtn"); await page.waitForTimeout(200);
   await page.screenshot({ path: join(OUT, "cloud-menu.png") });
-  await page.keyboard.press("Escape");
+  const menuUp = await page.evaluate(() => window.__ls.menuOpen());
+  await page.goBack(); await waitFor(page, () => !window.__ls.menuOpen());
+  await page.waitForTimeout(200);
+  check("菜单开着按后退：只收菜单，屏不换", menuUp && await page.evaluate(() => window.__ls.screen().view === "trash" && !document.getElementById("galleryAsideBar").classList.contains("hidden")));
+  await page.goBack(); await waitFor(page, () => document.getElementById("galleryAsideBar").classList.contains("hidden"));
+  check("回收站里按后退：回到书架的文件", (await page.evaluate(() => window.__ls.screen())).view === "files");
 
   // ── 手机竖屏 ──
   const phone = await browser.newContext({ viewport: { width: 375, height: 667 }, storageState: await ctx.storageState() });

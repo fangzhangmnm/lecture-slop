@@ -70,6 +70,9 @@ export function initSheets(labels: { ok: string; cancel: string }): void {
   }, true);
 }
 
+/** 开着的弹面走它的取消路径（和点空白处、按 Esc 同一条）。返回 true = 刚才有一个开着。后退键用（src/nav.ts 的 dismissLayer）。 */
+export function cancelOpenSheet(): boolean { if (!_open) return false; _open(); return true; }
+
 export interface ConfirmOpts { danger?: boolean; okLabel?: string; cancelLabel?: string; warning?: boolean; /** 一个勾（2.1「保留高清」）：结果经 openConfirmSheetEx 拿。 */ checkbox?: { label: string; checked?: boolean } }
 export function openConfirmSheet(title: string, message: string, opts: ConfirmOpts = {}): Promise<boolean> {
   return openConfirmSheetEx(title, message, opts).then((r) => r.ok);

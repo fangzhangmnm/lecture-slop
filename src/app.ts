@@ -8,8 +8,8 @@ import { LECTURE_SUFFIX } from "./identifiers.ts";
 import { initI18n, t, lang, setLang, LANGS, LANG_NAME, type Lang } from "./i18n/index.ts";
 import { initErrorBadge, reportError, errorLog } from "./error-badge.ts";
 import { initDiagLog, note as diagNote, entries as diagEntries } from "./diag-log.ts";
-import { initSheets, openConfirmSheet, openChoiceSheet, openInputSheet, withBusy } from "./sheets.ts";
-import { configureFloors, togglePopupMenu, currentPopupMenu } from "@internal/workbench-elements";
+import { initSheets, openConfirmSheet, openChoiceSheet, openInputSheet, withBusy, cancelOpenSheet } from "./sheets.ts";
+import { configureFloors, togglePopupMenu, currentPopupMenu, closePopupMenu } from "@internal/workbench-elements";
 import { humanSize, type GalleryView } from "@internal/gallery";
 import { auth, initCollections, reconcileCollections, flushCollections, requireStore, requestStoragePersistence, setActiveBookName } from "./app-store.ts";
 import { openLecture, refreshLectureInBackground, offloadLecture, uploadLecture, renameLecture, stemOf, splitPath, isLectureName, NotPdfError } from "./lectures.ts";
@@ -24,6 +24,7 @@ import { runFactoryReset } from "./factory-reset.ts";
 import { holdUntilSettled } from "./settle-hold.ts";
 import { setStoreQuietStatus } from "./store-ui.ts";
 import { deviceKvGet, deviceKvSet } from "./device-kv.ts";
+import { createNav, shelfPlace, lecturePlace, type Place, type ShelfPlace } from "./nav.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -100,7 +101,7 @@ function showProgress(done: number, total: number): void {
   progressFill.style.width = `${pct ?? 0}%`;
 }
 function hideProgress(): void { progressEl.classList.add("hidden"); }
-$("openProgressCancel").addEventListener("click", () => { hideProgress(); void galleryHost.open(); });
+$("openProgressCancel").addEventListener("click", () => { hideProgress(); goShelf(); });
 
 /** 开不了的讲义：本机「上次那一讲」指针清掉（不然每次启动白试一次），这次打开期间从「继续读」条摘掉（位置条目不删——可能只是离线够不着）。 */
 const recentHidden = new Set<string>();
@@ -166,11 +167,71 @@ function refreshCurrent(opts: { askCloud?: boolean } = {}): Promise<void> {
   return refreshing;
 }
 
+// ── 后退、前进（src/nav.ts：历史记录里的每一条 = 一屏）──
+/** 登录库开机那一步完了没有。没完之前不动网址：登录回程的网址上带着它要读的东西。 */
+let authBootDone = false;
+/** 下一次摆书架时直接进「要处理的」视图。 */
+let wantAttention = false;
+/** 把界面摆成这一屏（后退、前进到了某一条，或者「回去」的钮）。false = 讲义打不开。 */
+async function showPlace(p: Place): Promise<boolean> {
+  if (p.scene === "lecture") {
+    if (!(await openByName(p.name, { quiet: true }))) return false;
+    hideSettings(); galleryHost.close();
+    return true;
+  }
+  await galleryHost.open({ folder: p.folder, view: p.view });
+  showLibraryView(p.view);
+  if (p.settings) showSettings(); else hideSettings();
+  if (wantAttention) { wantAttention = false; galleryHost.setAttentionOnly(true); }
+  return true;
+}
+/** 浮着的东西开着时按后退：收掉一层，屏不换。忙碌遮罩、库自己弹的面收不掉，也算（这一下后退不换屏）。 */
+function dismissLayer(): boolean {
+  if (currentPopupMenu()) { closePopupMenu(); return true; }
+  if (reader.closeMenu()) return true;
+  if (cancelOpenSheet()) return true;
+  return !!document.querySelector('[role="dialog"]:not(.hidden):not([hidden]):not(#galleryFull):not(#settingsView)');
+}
+const nav = createNav({
+  history,
+  onPop: (listener) => window.addEventListener("popstate", listener),
+  show: showPlace,
+  fallback: (p) => shelfPlace(p.scene === "lecture" ? splitPath(p.name).dir : p.folder),
+  dismissLayer,
+  url: () => (authBootDone ? location.pathname + location.search : undefined),
+  newRun: () => Math.random().toString(36).slice(2, 10),
+});
+/** 眼前这一条是书架就给它；不是（开机还没铺好）就按书架现在的文件夹编一个。 */
+function shelfNow(): ShelfPlace { const p = nav.place(); return p?.scene === "shelf" ? p : shelfPlace(galleryHost.currentFolder()); }
+/** 从讲义去书架（书架钮、下载进度条上的取消）：下面那一条是书架就等于按后退。 */
+function goShelf(): void {
+  const p = nav.place();
+  if (!p) { void galleryHost.open(); return; }          // 开机还没铺好：只摆界面，历史由开机那一步铺
+  if (p.scene === "shelf") { void showPlace(p); return; }
+  nav.leave(shelfPlace(current ? splitPath(current).dir : galleryHost.currentFolder()), (under) => under.scene === "shelf");
+}
+/** 去书架的「要处理的」视图。 */
+function goAttention(): void {
+  if (!nav.place()) { void galleryHost.openAttention(); return; }
+  wantAttention = true; goShelf();
+}
+/** 人点开了一讲、界面已经切过去：记进历史。眼前这一条本来就是讲义（读着的时候拖进来一份）= 改写这一条，不多加。 */
+function noteLecture(name: string): void {
+  const p = nav.place();
+  if (!p) return;
+  if (p.scene === "lecture") nav.amend(lecturePlace(name)); else nav.enter(lecturePlace(name));
+}
+/** 书架上的「回到阅读」和 Esc：回正开着的那一讲。 */
+function backToLecture(): void {
+  if (!current) return;
+  noteLecture(current); hideSettings(); galleryHost.close();
+}
+
 // ── 书架屏 ──
 const galleryHost = initGalleryHost({
   mountEl: $("galleryMount"), fullEl: $("galleryFull"),
   activeName,
-  openLecture: (name, size) => openByName(name, size != null ? { size } : {}),
+  openLecture: async (name, size) => { const ok = await openByName(name, size != null ? { size } : {}); if (ok) noteLecture(name); return ok; },
   renameActive: renameActiveLecture,
   setActiveName: (name) => { if (current && current !== name) { current = name; setActiveBookName(name); deviceKvSet(KV_LAST_OPEN, name); } },   // 通常 store 的 onRenamed 已先处理；这里只兜底
   offloadLecture: async (name) => { try { await offloadLecture(name); setStatus(t("st.offloaded", { name: stemOf(name) })); if (current === name) closeLecture(); } catch (e) { reportError(e, "warning"); } },
@@ -179,6 +240,7 @@ const galleryHost = initGalleryHost({
   currentDir: () => (current ? splitPath(current).dir : galleryHost?.currentFolder() ?? ""),
   onOpened: () => { renderRecent(); },
   onClosed: () => { reader.relayout(); },
+  onFolderChanged: (folder) => { const p = nav.place(); if (p?.scene === "shelf" && p.folder !== folder) nav.enter({ ...p, folder }); },   // 人在书架里进了另一个文件夹
 });
 // 身份变更事件源 = store：无论谁发起的改名 / 移动，按路径键的伴生数据跟着搬：阅读位置、本机「上次那一讲」指针、正开着的那一讲的身份。
 requireStore().files.onRenamed((from, to) => {
@@ -188,6 +250,7 @@ requireStore().files.onRenamed((from, to) => {
   if (deviceKvGet(KV_LAST_OPEN) === from) deviceKvSet(KV_LAST_OPEN, to);
   board.renamed(from, to);
   if (current === from) { current = to; setActiveBookName(to); }
+  const p = nav.place(); if (p?.scene === "lecture" && p.name === from) nav.amend(lecturePlace(to));
 });
 async function renameActiveLecture(): Promise<string | null> {
   if (!current) return null;
@@ -203,9 +266,9 @@ async function renameActiveLecture(): Promise<string | null> {
   setStatus("where" in r ? t("st.renameTaken", { loc: r.where === "local" ? t("st.locLocal") : t("st.locCloud") }) : t("st.renameFail", { e: r.error }), { error: true });
   return current;
 }
-$("landingOpenShelf").addEventListener("click", () => { void galleryHost.open(); });
-vnEl.querySelector("#shelfBtn")!.addEventListener("click", (e) => { e.stopPropagation(); void galleryHost.open(); });
-$("galleryBack").addEventListener("click", () => galleryHost.close());
+$("landingOpenShelf").addEventListener("click", () => { goShelf(); });
+vnEl.querySelector("#shelfBtn")!.addEventListener("click", (e) => { e.stopPropagation(); goShelf(); });
+$("galleryBack").addEventListener("click", () => backToLecture());
 $("gallerySettingsBtn").addEventListener("click", () => openSettings());
 // 书架的回收站 / 备份箱：同一条栏上两个页签。列表、恢复、彻底删、清空全是图库包的；这里只有外壳（照读书）。
 function showLibraryView(v: GalleryView): void {
@@ -213,7 +276,15 @@ function showLibraryView(v: GalleryView): void {
   bar.classList.toggle("hidden", v === "files");
   for (const tab of bar.querySelectorAll<HTMLElement>(".gallery-aside-tab")) { const on = tab.dataset.aside === v; tab.classList.toggle("is-on", on); tab.setAttribute("aria-selected", on ? "true" : "false"); }
 }
-function openLibraryView(v: GalleryView): void { galleryHost.setView(v); showLibraryView(v); }
+/** 书架换视图。从文件进回收站 / 备份箱 = 往里一层；两个页签之间换 = 同一层；「回到书架」= 回去。 */
+function openLibraryView(v: GalleryView): void {
+  const p = nav.place();
+  if (p?.scene !== "shelf") { galleryHost.setView(v); showLibraryView(v); return; }
+  const to: ShelfPlace = { ...p, view: v };
+  if (v === "files") { nav.leave(to); return; }
+  galleryHost.setView(v); showLibraryView(v);
+  if (p.view === "files") nav.enter(to); else nav.amend(to);
+}
 $("galleryTrashBtn").addEventListener("click", () => openLibraryView("trash"));
 $("galleryTabTrash").addEventListener("click", () => openLibraryView("trash"));
 $("galleryTabBackup").addEventListener("click", () => openLibraryView("backup"));
@@ -228,7 +299,7 @@ function renderRecent(): void {
   const label = document.createElement("span"); label.className = "recent-label"; label.textContent = t("galx.recent"); recentEl.appendChild(label);
   for (const r of rows) {
     const b = document.createElement("button"); b.type = "button"; b.className = "recent-chip"; b.textContent = stemOf(r.name); b.title = r.name;
-    b.addEventListener("click", () => { void openByName(r.name).then((ok) => { if (ok) galleryHost.close(); }); });
+    b.addEventListener("click", () => { void openByName(r.name).then((ok) => { if (ok) { noteLecture(r.name); galleryHost.close(); } }); });
     recentEl.appendChild(b);
   }
 }
@@ -319,12 +390,14 @@ async function uploadFiles(files: File[]): Promise<void> {
     }
   }
   galleryHost.refresh();
-  if (last && files.length === 1) { const ok = await openByName(last); if (ok) galleryHost.close(); }
+  if (last && files.length === 1) { const ok = await openByName(last); if (ok) { noteLecture(last); galleryHost.close(); } }
 }
 
 // ── 设置面板 ──
-function openSettings(): void { renderSettings(); settingsView.hidden = false; }
-function closeSettings(): void { settingsView.hidden = true; reader.relayout(); }
+function showSettings(): void { if (!settingsView.hidden) return; renderSettings(); settingsView.hidden = false; }
+function hideSettings(): void { if (settingsView.hidden) return; settingsView.hidden = true; reader.relayout(); }
+function openSettings(): void { showSettings(); if (nav.place()) nav.enter({ ...shelfNow(), settings: true }); }
+function closeSettings(): void { const p = nav.place(); if (p?.scene === "shelf" && p.settings) nav.leave({ ...p, settings: false }); else hideSettings(); }
 $("settingsClose").addEventListener("click", closeSettings);
 function renderSettings(): void {
   $<HTMLSelectElement>("themeSelect").value = theme();
@@ -351,7 +424,7 @@ $("diagCopy").addEventListener("click", () => { void navigator.clipboard?.writeT
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented) return;
   if (!settingsView.hidden) { closeSettings(); return; }
-  if (galleryHost.isOpen() && current) galleryHost.close();
+  if (galleryHost.isOpen() && current) backToLecture();
 });
 
 // ── 网盘连没连上（状态机 src/cloud-watch.ts，条 src/offline-bar.ts；照读书：只挂常驻条，不闸）──
@@ -370,7 +443,7 @@ const watch = createCloudWatch({
   show: createOfflineBar({
     dirtyCount: () => requireStore().files.dirty.count(),
     signIn: () => { void onSignIn(); },
-    openList: () => { void galleryHost.openAttention(); },
+    openList: () => { goAttention(); },
     retry: () => { void watch.check("bar"); },
   }),
   note: (line) => diagNote("cloud", line),
@@ -410,7 +483,7 @@ async function resumeSync(): Promise<void> {
 // ── PWA 壳 ──
 const updateToast = $("updateToast");
 let _authBootResolve: () => void = () => {};
-const authBootP = new Promise<void>((r) => { _authBootResolve = r; });
+const authBootP = new Promise<void>((r) => { _authBootResolve = () => { authBootDone = true; nav.restamp(); r(); }; });   // 登录库收拾网址时会把眼前这一条历史的 state 清掉：它完了之后重写一遍
 const authBootSettled = () => holdUntilSettled(authBootP, 8000);
 const shell = initPwaShell({
   onUpdateAvailable: () => { void authBootSettled().then((how) => { diagNote("sw", `update available → toast (auth boot ${how})`); updateToast.classList.remove("hidden"); }); },
@@ -457,7 +530,7 @@ async function offerResolveUnsynced(): Promise<void> {
   askedUnsynced = true;
   diagNote("sync", `unsynced lectures after sign-in: ${n} → offer shelf attention view`);
   if (!(await openConfirmSheet(t("pushAll.askTitle"), t("pushAll.askMsg", { n }), { okLabel: t("pushAll.ok"), cancelLabel: t("pushAll.later") }))) { diagNote("sync", "unsynced lectures: user said not now"); return; }
-  await galleryHost.openAttention();
+  goAttention();
 }
 auth.onAuthChanged((st) => {
   renderCloudButton(); diagNote("auth", `changed signedIn=${st.signedIn} reason=${st.reason ?? "?"}`);
@@ -470,10 +543,15 @@ auth.onAuthChanged((st) => {
 async function boot(): Promise<void> {
   renderMain(); renderCloudButton();
   await initCollections();
-  const last = deviceKvGet(KV_LAST_OPEN);
-  let opened = false;
-  if (last && !galleryHost.wasInGallery()) opened = await openByName(last, { quiet: true });
-  if (!opened) await galleryHost.open();
+  // 历史里眼前这一条是自己写的（刷新、从别的网站回来）= nav 把界面摆回那一屏；不是 = 照老规矩开上次那一讲或者书架，
+  //   开的是讲义时在下面垫一条书架：按后退先回书架，不是直接离开 app。
+  await nav.boot(async () => {
+    const last = deviceKvGet(KV_LAST_OPEN);
+    if (last && !galleryHost.wasInGallery()) await openByName(last, { quiet: true });
+    if (current && !galleryHost.isOpen()) return [shelfPlace(splitPath(current).dir), lecturePlace(current)];
+    if (!galleryHost.isOpen()) await galleryHost.open();
+    return [shelfPlace(galleryHost.currentFolder())];
+  });
   // 登录在首帧之后（不阻塞）：悄悄探一次 → onAuthChanged 里 afterSignIn
   if (cloudConfigured) {
     auth.initAuth().then((st) => {
@@ -484,13 +562,13 @@ async function boot(): Promise<void> {
       if (st.signedIn) void afterSignIn();
     }).catch((e) => reportError(e, "log")).finally(() => _authBootResolve());
   } else { diagNote("auth", "no client id configured: cloud sign-in is off in this build"); _authBootResolve(); }
-  if (new URLSearchParams(location.search).has("reset")) { setStatus(t("st.forceUpdated", { v: APP_VERSION })); try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* ignore */ } }
+  if (new URLSearchParams(location.search).has("reset")) { setStatus(t("st.forceUpdated", { v: APP_VERSION })); try { history.replaceState(history.state, "", location.pathname + location.hash); } catch { /* ignore */ } }
 }
 window.addEventListener("error", (event) => { reportError(new Error(`[window] ${(event.message || "").slice(0, 160)}`)); });
 window.addEventListener("unhandledrejection", (event) => {
   const err = event.reason instanceof Error ? event.reason : new Error(String(event.reason));
   reportError(err, err.message === "Not signed in" ? "log" : "error");
 });
-// 给无头测试用的小窗口：现在开着哪一讲、停在哪；rename = 给开着的这一讲改名（和书架上改名走同一个函数，不经输入框）。
-(window as unknown as { __ls?: unknown }).__ls = { current: () => current, place: () => reader.place(), version: APP_VERSION, rename: (stem: string) => (current ? renameLecture(current, stem) : null) };
+// 给无头测试用的小窗口：现在开着哪一讲、停在哪；screen = 历史里眼前这一条是哪一屏；menuOpen = 弹出菜单开着没有；rename = 给开着的这一讲改名（和书架上改名走同一个函数，不经输入框）。
+(window as unknown as { __ls?: unknown }).__ls = { current: () => current, place: () => reader.place(), screen: () => nav.place(), menuOpen: () => !!currentPopupMenu(), version: APP_VERSION, rename: (stem: string) => (current ? renameLecture(current, stem) : null) };
 void boot();

@@ -54,6 +54,8 @@ export interface VnReader {
   place(): { page: number; line: number } | null;
   /** 从书架、设置回来：尺寸可能变过，重排一次。 */
   relayout(): void;
+  /** 时间表开着就收掉，返回 true（后退键：先收浮着的）。 */
+  closeMenu(): boolean;
 }
 
 const GAP = 14;                                   // 胶片上两张 slide 的间距
@@ -576,5 +578,6 @@ export function createVnReader(d: VnReaderDeps): VnReader {
   return {
     load, close: reset, isOpen: () => !!lec, relayout,
     place: () => (lec ? placeOfStep(lec, idx) : null),
+    closeMenu: () => { if (!menuShown()) return false; d.menu.style.display = "none"; return true; },
   };
 }

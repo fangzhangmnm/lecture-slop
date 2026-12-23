@@ -6,6 +6,8 @@ export declare function initSheets(labels: {
     ok: string;
     cancel: string;
 }): void;
+/** 开着的弹面走它的取消路径（和点空白处、按 Esc 同一条）。返回 true = 刚才有一个开着。后退键用（src/nav.ts 的 dismissLayer）。 */
+export declare function cancelOpenSheet(): boolean;
 export interface ConfirmOpts {
     danger?: boolean;
     okLabel?: string;

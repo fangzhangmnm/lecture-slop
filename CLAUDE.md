@@ -1,6 +1,6 @@
 # Lecture Slop — 给 coding agent 的约定
 
-> created 20261207 by Claude Opus 5.5（那时叫 SlideVN）· 2026-12-09 重写 by Claude Fable 5.2（改名 + 做成家族 PWA 的范式）· as-of v0.2.2（2026-12-10：白板停靠窗 + 每一讲的 sidecar，推了开发版）。
+> created 20261207 by Claude Opus 5.5（那时叫 SlideVN）· 2026-12-09 重写 by Claude Fable 5.2（改名 + 做成家族 PWA 的范式）· as-of v0.2.7（2026-12-23：浏览器的后退、前进，推了开发版）。
 > 是什么、怎么用见 `README.md`。家族总规则 `../CLAUDE.md` 照旧。
 
 - **名字**：Lecture Slop（user 2026-12-09：「可能slidesVN这个名字不够响亮，过了一天就没记住确实比较red flag，改名lecture slop吧」）。学术那边做讲义的仓也叫这个名字（`~/jupyter/20130831 Academic/20261206 Lecture Slop`，两个 skill 和各讲的素材），这个仓是看讲义的 app。git 历史里 12-07 到 12-09 的提交写的是 SlideVN。
@@ -39,6 +39,8 @@
   - Win Pocket 的 Edge 登录回程报 `server_error`，iPad 能过。这是家族登录故障案卷 `../ai-docs/20260823-onedrive-new-consent-403-and-authority-mismatch.md` §9.1 的「故障 A」（浏览器里的微软登录状态），§12 有这次的记录。
   - **待办**：在 Win Pocket 的 InPrivate 窗口里试一次登录（user：「我忘了测试inprivate里面能不能授权。也许是我windows登录的错」）。
   - **还没验过**：书架列出六讲、点开下载阅读、换设备接着读、离线再开。
+- **工单**：app 本体的分刀 = `ai-docs/workorders/app.md`（家族工单 v1）。白板和 sidecar 那一条线的旧工单在家族根，不迁。
+- **后退、前进**（2026-12-23，工单第 1 刀，Claude Fable 5.2）：`src/nav.ts`，浏览器历史里的每一条 = 一屏（书架的文件夹和视图、设置、一讲）。换屏一律经它：往里进 `nav.enter`、「回去」的钮 `nav.leave`、同一层里改写 `nav.amend`；后退、前进落地由 `app.ts` 的 `showPlace` 摆界面。新加一屏 = `Place` 加一项 + `showPlace` 加一段。只有人点、按键触发的换屏才加条（原因在 `nav.ts` 头注释）；讲义里面的浏览、纵览、翻句不进历史。别的地方不许直接调 `history.pushState` / `replaceState`（`app.ts` 里 `?reset` 那一处只改网址、state 原样带着）。
 - **白板停靠窗**（user 12-09：「lecture slop可以加一个可以白板的小窗」；2026-12-10 白板工单第 5 件，Claude Opus 5.5；工单 = 家族根 `ai-docs/20261209-whiteboard-engine-and-lecture-slop-dock.md`）：`src/board-dock.ts`。竖屏在讲义下面、横屏（宽 > 高）在右边，分界条能拖；开关是顶条左边书架旁的笔。阅读器的版面按 `#vn` 自己的尺寸算（不按窗口）；`blocked()` 为真（笔在白板上写）时阅读器不认触摸和笔；白板上的两指不算阅读器的捏合；在白板文字框里打字不翻句。一讲一副白板，存在这一讲的 sidecar 里（见下一条）；停靠窗只把字节交给 `storage`（`BoardStorage`，定义在 `board-dock.ts`），不知道存在哪。`wb.save()` 是引擎交出字节，阅读器纪律的守卫只放行 `src/board-dock.ts` 里这一个写法。
 - **每一讲的 sidecar**（2026-12-10 白板工单第 6 件，Claude Fable 5.2；存法 user 当天看过：「好，都同意」）：`.sidecar/<讲义的路径>.sidecar`，种类表多一行、一等、zip 容器、一样东西一格。格式和读写的规矩 = `ai-docs/20261210-sidecar-format.md`；容器 = `src/sidecar/`（纯函数，node 直接测）；经库存取 = `src/lecture-sidecar.ts`。
   - user 12-10 定的：后缀叫 sidecar（不叫 notes）；一等；删讲义时 sidecar 留在原地；每一讲上次翻到第几张、视图不记；要一个加东西不用升大版本的容器（「不用吃书，不会加新东西之后导致之前的都读不出来」）。

@@ -80,6 +80,8 @@ export interface VnReader {
     } | null;
     /** 从书架、设置回来：尺寸可能变过，重排一次。 */
     relayout(): void;
+    /** 时间表开着就收掉，返回 true（后退键：先收浮着的）。 */
+    closeMenu(): boolean;
 }
 export declare function createVnReader(d: VnReaderDeps): VnReader;
 export {};
